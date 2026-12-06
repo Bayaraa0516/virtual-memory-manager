@@ -2,9 +2,9 @@
 \usepackage{iftex}
 \ifXeTeX
   \usepackage{fontspec}
-  \setmainfont{Times New Roman}
-  \setsansfont{Arial}
-  \setmonofont{Consolas}
+  \setmainfont{cmunrm.otf}[BoldFont=cmunbx.otf, ItalicFont=cmunti.otf, BoldItalicFont=cmunbi.otf]
+  \setsansfont{cmunss.otf}[BoldFont=cmunsx.otf, ItalicFont=cmunsi.otf]
+  \setmonofont{cmuntt.otf}[BoldFont=cmuntb.otf, ItalicFont=cmunit.otf]
 \else
   \usepackage[utf8]{inputenc}
   \usepackage[T2A]{fontenc}
@@ -43,26 +43,28 @@
 % ------------------------------------------------------------
 \begin{titlepage}
 \centering
-{\large\textbf{Шинжлэх Ухаан Технологийн Их Сургууль}}\\[2pt]
-Мэдээлэл, Холбооны Технологийн Сургууль\\[1.5cm]
-% \includegraphics[width=2.5cm]{logo.png}\\[1.5cm]
-{\Huge ПРОГРАММЫН ЗААВАР}\\[0.5cm]
-{\large\textbf{Үйлдлийн систем (F.CSM302)}}\\
-2026--2027 оны хичээлийн жилийн намар\\[0.3cm]
-\textbf{Final хувилбар (БД2)}\\[2cm]
-\begin{tabular}{p{4.5cm}l}
-\textit{Сэдвийн нэр:} & Designing a Virtual Memory Manager \\[4pt]
-\textit{Багийн дугаар:} & IV-2-15 \\[4pt]
-\textit{Лекцийн багш:} & Г.Ганбат /F.CS10/ \\[4pt]
-\textit{Гүйцэтгэсэн оюутан:} & Т.Мянхай /B210930815/ \\
- & Д.Баярням /B222270825/ \\
- & А.Даваацэнгэл /B231940157/ \\
- & Э.Дөлгөөн /B241940079/ \\
- & Д.Баттөмөр /B242270025/ \\
- & А.Анар /B261940133/ \\
-\end{tabular}
+\vspace*{-0.6cm}
+{\large\textbf{Шинжлэх Ухаан Технологийн Их Сургууль}}\\[6pt]
+Мэдээлэл, Холбооны Технологийн Сургууль\\[0.5cm]
+\includegraphics[width=1.65cm]{logo_must.png}\\[1.6cm]
+{\Huge ПРОГРАММЫН ЗААВАР}\\[0.4cm]
+{\textbf{Үйлдлийн систем (F.CSM302)}}\\[6pt]
+{\textbf{2026-2027 оны хичээлийн жилийн намар}}\\[6pt]
+{\textbf{Бие даалт №2 (Final хувилбар)}}\\[1.8cm]
+{\raggedright
+\begin{tabular}{@{}p{5.0cm}l}
+\textit{Сэдвийн нэр:} & Designing a Virtual Memory Manager \\[10pt]
+\textit{Багийн дугаар:} & IV-2-15 \\[10pt]
+\textit{Лекцийн багш:} & Г.Ганбат /F.CS10/ \\[10pt]
+\textit{Гүйцэтгэсэн оюутан:} & Д.Баттөмөр /B242270025/ \\[10pt]
+ & Т.Мянхай /B210930815/ \\[10pt]
+ & Д.Баярням /B222270825/ \\[10pt]
+ & А.Даваацэнгэл /B231940157/ \\[10pt]
+ & Э.Дөлгөөн /B241940079/ \\[10pt]
+ & А.Анар /B261940133/ \\[10pt]
+\end{tabular}\par}
 \vfill
-Улаанбаатар хот\\
+Улаанбаатар хот\\[6pt]
 2026 он
 \end{titlepage}
 
@@ -282,7 +284,8 @@ Number of Frames = 3, Algorithm = LRU, Input Mode = Logical Addresses,
 Reference String = \texttt{1025, 19986, 0x1A4B, 1030, 256}.
 
 \begin{center}
-\begin{tabular}{|c|c|c|c|c|c|l|}
+\small
+\begin{tabular}{|c|c|c|c|c|c|p{3.4cm}|}
 \hline
 \textbf{Алхам} & \textbf{Хаяг} & \textbf{Page} & \textbf{Offset} & \textbf{Frame} & \textbf{Physical} & \textbf{Төлөв} \\
 \hline

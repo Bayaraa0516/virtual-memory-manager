@@ -37,7 +37,7 @@ Suggestion & 4  & 1   & 2   & 1   \\
 \subsection{Шүүмж, шийдвэр, өөрчлөлт ба нотолгоо}
 
 {\small
-\begin{longtable}{|p{0.6cm}|p{3.4cm}|p{1.8cm}|p{2.2cm}|p{5.8cm}|}
+\begin{longtable}{|p{0.6cm}|p{3.4cm}|p{1.8cm}|p{2.5cm}|p{5.5cm}|}
 \hline
 \textbf{№} & \textbf{Шүүмж} & \textbf{Priority} & \textbf{Шийдвэр} & \textbf{Өөрчлөлт ба нотолгоо} \\
 \hline
@@ -69,7 +69,7 @@ A3 & Анхны цонхонд Simulation History харагдахгүй, frame 
      (Frames=20 үед бүх хэсэг харагдана). \\
 \hline
 
-A4 & Page Table-ийн тодруулга буруу мөрөн дээр, өнгөний утга зөрчилтэй, legend алга
+A4 & Page Table-ийн тодруулга буруу мөрөнд гардаг, өнгөний утга зөрчилтэй, legend алга
    & Major & Зөвшөөрсөн
    & Хандсан Page-ийн мөр алхам бүрт тодорно. Physical Memory ба Page Table-д нэг өнгө:
      улбар шар = Page Fault, улаан = Page Replacement, ногоон = Page Hit (TLB miss),
@@ -203,12 +203,12 @@ GUI & JavaFX 25 \\
 
 \subsection{Regression: үндсэн тест}
 
-Number of Frames = 4, Reference String = \texttt{1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5}.
+Number of Frames = 4, Reference String = \texttt{1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5}. Утга: Faults / Hits / TLB Hits.
 
 \begin{center}
 \begin{tabular}{|l|c|c|c|}
 \hline
-\textbf{Алгоритм} & \textbf{БД1 (Faults/Hits/TLB)} & \textbf{БД2 (Faults/Hits/TLB)} & \textbf{Үр дүн} \\
+\textbf{Алгоритм} & \textbf{БД1} & \textbf{БД2} & \textbf{Үр дүн} \\
 \hline
 FIFO & 10 / 2 / 2 & 10 / 2 / 2 & Өөрчлөгдөөгүй \\
 LRU  & 8 / 4 / 4  & 8 / 4 / 4  & Өөрчлөгдөөгүй \\
@@ -248,7 +248,7 @@ LRU ба OPT нь stack алгоритм тул frame нэмэгдэхэд fault
 
 \subsection{Засварын өмнөх ба дараах үр дүн}
 
-\begin{longtable}{|p{3.6cm}|p{4.2cm}|p{4.2cm}|p{2.2cm}|}
+\begin{longtable}{|p{3.4cm}|p{4.0cm}|p{4.0cm}|p{2.8cm}|}
 \caption{Засварын өмнөх ба дараах туршилт}\label{tab:beforeafter}\\
 \hline
 \textbf{Тест} & \textbf{Засварын өмнө} & \textbf{Засварын дараа} & \textbf{Дүгнэлт} \\
