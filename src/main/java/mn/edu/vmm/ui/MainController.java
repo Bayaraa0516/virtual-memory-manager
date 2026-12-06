@@ -1,8 +1,9 @@
-
 package mn.edu.vmm.ui;
 
 import mn.edu.vmm.algorithm.*;
+import mn.edu.vmm.core.AddressTranslator;
 import mn.edu.vmm.core.BackingStore;
+import mn.edu.vmm.core.TLB;
 import mn.edu.vmm.core.VirtualMemorySimulator;
 import mn.edu.vmm.model.Frame;
 import mn.edu.vmm.model.SimulationResult;
@@ -10,12 +11,13 @@ import mn.edu.vmm.model.SimulationResult;
 import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
 import javafx.animation.ParallelTransition;
-import javafx.animation.SequentialTransition;
+import javafx.animation.PauseTransition;
 import javafx.animation.TranslateTransition;
+import javafx.application.Platform;
 
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.Pane;
 
 import javafx.util.Duration;
 
@@ -23,19 +25,33 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+
+import static mn.edu.vmm.ui.DashboardView.*;
 
 public class MainController {
 
+    public static final int MAX_FRAMES = 256;
+
+    private static final Duration AUTO_PLAY_DELAY = Duration.millis(600);
+
     private final DashboardView view;
+    private final AddressTranslator addressTranslator = new AddressTranslator();
 
     private VirtualMemorySimulator simulator;
 
-    private List<Integer> referenceString;
+    // Reference String-ийн логик хаягууд болон харгалзах Page дугаарууд
+    private List<Integer> referenceAddresses = new ArrayList<>();
+    private List<Integer> referencePages = new ArrayList<>();
     private int currentIndex;
 
     // Animation control
     private Animation currentAnimation;
     private boolean animationRunning = false;
+
+    private boolean autoPlay = false;
+    private final PauseTransition autoPlayTimer =
+            new PauseTransition(AUTO_PLAY_DELAY);
 
     public MainController(DashboardView view) {
         this.view = view;
@@ -56,9 +72,19 @@ public class MainController {
                 nextStep()
         );
 
+        view.getAutoPlayButton().setOnAction(event ->
+                toggleAutoPlay()
+        );
+
         view.getResetButton().setOnAction(event ->
                 resetSimulation()
         );
+
+        autoPlayTimer.setOnFinished(event -> {
+            if (autoPlay && simulator != null) {
+                nextStep();
+            }
+        });
     }
 
     // =========================================
@@ -71,95 +97,93 @@ public class MainController {
             return;
         }
 
+        int frameCount;
+
         try {
-
-            int frameCount = Integer.parseInt(
-                    view.getFrameCountField()
-                            .getText()
-                            .trim()
+            frameCount = parseFrameCount(
+                    view.getFrameCountField().getText()
             );
 
-            if (frameCount <= 0) {
-                showError(
-                        "Frame count must be greater than 0."
-                );
-                return;
-            }
-
-            referenceString = parseReferenceString(
-                    view.getReferenceStringField().getText()
+            boolean addressMode = "Logical Addresses".equals(
+                    view.getInputModeBox().getValue()
             );
 
-            if (referenceString.isEmpty()) {
-                showError(
-                        "Reference String cannot be empty."
-                );
-                return;
-            }
-
-            String algorithmName =
-                    view.getAlgorithmBox().getValue();
-
-            PageReplacementAlgorithm algorithm =
-                    createAlgorithm(algorithmName);
-
-            BackingStore backingStore =
-                    new BackingStore("BACKING_STORE.bin");
-
-            simulator = new VirtualMemorySimulator(
-                    frameCount,
-                    backingStore,
-                    algorithm
-            );
-
-            simulator.setReferenceString(
-                    referenceString
-            );
-
-            currentIndex = 0;
-
-            // Clear previous data
-            view.clearHistory();
-
-            view.updatePageTable(
-                    Collections.emptyMap()
-            );
-
-            view.getMemoryFramesBox()
-                    .getChildren()
-                    .clear();
-
-            // Button states
-            view.getStartButton().setDisable(true);
-            view.getNextStepButton().setDisable(false);
-            view.getResetButton().setDisable(false);
-
-            view.getStatusLabel().setText(
-                    "Status: Simulation Started"
-            );
-
-            refreshMemoryFrames();
-
-            // Process first reference automatically
-            nextStep();
-
-        } catch (NumberFormatException exception) {
-
-            showError(
-                    "Frame count must be a valid integer."
-            );
+            referenceAddresses =
+                    addressTranslator.parseReferenceString(
+                            view.getReferenceStringField().getText(),
+                            addressMode
+                    );
 
         } catch (IllegalArgumentException exception) {
 
             showError(exception.getMessage());
+            return;
+        }
 
-        } catch (Exception exception) {
+        referencePages = new ArrayList<>();
 
-            showError(
-                    "Could not start simulation: "
-                            + exception.getMessage()
+        for (int address : referenceAddresses) {
+            referencePages.add(
+                    addressTranslator.extractPageNumber(address)
             );
         }
+
+        simulator = new VirtualMemorySimulator(
+                frameCount,
+                new BackingStore("BACKING_STORE.bin"),
+                createAlgorithm(view.getAlgorithmBox().getValue())
+        );
+
+        simulator.setReferenceString(referencePages);
+
+        currentIndex = 0;
+
+        view.clearHistory();
+        view.clearPageTableHighlight();
+        view.updatePageTable(Collections.emptyMap());
+        view.clearAddressTranslation();
+
+        // Ажиллаж байх үед тохиргоог өөрчлөхгүй
+        view.setConfigurationDisabled(true);
+
+        view.getStartButton().setDisable(true);
+        view.getNextStepButton().setDisable(false);
+        view.getAutoPlayButton().setDisable(false);
+        view.getResetButton().setDisable(false);
+
+        view.getStatusLabel().setText(
+                "Status: Simulation Started"
+        );
+
+        updateStatistics();
+        refreshMemoryFrames(null);
+        updateStatePanels();
+
+        nextStep();
+    }
+
+    // Frame-ийн тоо 1-256. Page 256 тул түүнээс их frame утгагүй.
+    private int parseFrameCount(String text) {
+
+        int frameCount;
+
+        try {
+            frameCount = Integer.parseInt(text.trim());
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException(
+                    "Number of Frames: '" + text.trim()
+                            + "' is not a whole number."
+            );
+        }
+
+        if (frameCount < 1 || frameCount > MAX_FRAMES) {
+            throw new IllegalArgumentException(
+                    "Number of Frames must be between 1 and "
+                            + MAX_FRAMES + "."
+            );
+        }
+
+        return frameCount;
     }
 
     // =========================================
@@ -168,308 +192,236 @@ public class MainController {
 
     private void nextStep() {
 
-        // Prevent overlapping animation and simulation
-        if (animationRunning) {
+        if (animationRunning || simulator == null) {
             return;
         }
 
-        if (simulator == null) {
-
-            showError(
-                    "Please start the simulation first."
-            );
+        if (currentIndex >= referenceAddresses.size()) {
+            completeSimulation();
             return;
         }
 
-        if (currentIndex >= referenceString.size()) {
-
-            view.getStatusLabel().setText(
-                    "Status: Simulation Completed"
-            );
-
-            view.getNextStepButton().setDisable(true);
-            return;
-        }
+        SimulationResult result;
 
         try {
-
-            int pageNumber =
-                    referenceString.get(currentIndex);
-
-            int logicalAddress =
-                    pageNumber * 256;
-
-            SimulationResult result =
-                    simulator.accessMemory(
-                            logicalAddress
-                    );
-
-            currentIndex++;
-
-            // Update statistics and tables
-            updateStatistics(result);
-
-            // Update physical memory visualization
-            refreshMemoryFrames(result);
-
-            view.getStatusLabel().setText(
-                    "Status: Access "
-                            + currentIndex
-                            + " / "
-                            + referenceString.size()
+            result = simulator.accessMemory(
+                    referenceAddresses.get(currentIndex)
             );
 
-            // Lock Next Step during visual effects
-            if (result.isPageReplacement()
-                    || result.isPageFault()
-                    || result.isPageHit()
-                    || result.isTlbHit()) {
-
-                animationRunning = true;
-                view.getNextStepButton().setDisable(true);
-
-            } else if (currentIndex >= referenceString.size()) {
-
-                view.getNextStepButton().setDisable(true);
-
-                view.getStatusLabel().setText(
-                        "Status: Simulation Completed"
-                );
-
-            } else {
-
-                view.getNextStepButton().setDisable(false);
-            }
-
         } catch (IOException exception) {
+
+            stopAutoPlay();
 
             showError(
                     "Backing Store error: "
                             + exception.getMessage()
+                            + "\nCheck that BACKING_STORE.bin is in the "
+                            + "folder the program was started from."
             );
-
-            view.getNextStepButton().setDisable(false);
+            return;
         }
+
+        currentIndex++;
+
+        updateStatistics();
+        view.updateAddressTranslation(result);
+        view.updatePageTable(simulator.getPageTable().getMappings());
+        view.highlightPageTableRow(
+                result.getPageNumber(),
+                backgroundFor(result)
+        );
+        view.addHistoryRow(currentIndex, result);
+        updateStatePanels();
+
+        view.getStatusLabel().setText(
+                "Status: Access "
+                        + currentIndex
+                        + " / "
+                        + referenceAddresses.size()
+        );
+
+        animationRunning = true;
+        view.getNextStepButton().setDisable(true);
+
+        refreshMemoryFrames(result);
+    }
+
+    private void completeSimulation() {
+
+        stopAutoPlay();
+
+        view.getNextStepButton().setDisable(true);
+        view.getAutoPlayButton().setDisable(true);
+
+        view.getStatusLabel().setText(
+                "Status: Simulation Completed"
+        );
     }
 
     // =========================================
-    // UPDATE STATISTICS AND TABLES
+    // STATISTICS
     // =========================================
 
-    private void updateStatistics(
-            SimulationResult result) {
-
-        view.getPageFaultLabel().setText(
-                "Page Faults: "
-                        + simulator.getPageFaultCount()
-        );
-
-        view.getPageHitLabel().setText(
-                "Page Hits: "
-                        + simulator.getPageHitCount()
-        );
-
-        view.getTlbHitLabel().setText(
-                "TLB Hits: "
-                        + simulator.getTLB().getHitCount()
-        );
+    private void updateStatistics() {
 
         view.getMemoryAccessLabel().setText(
-                "Memory Accesses: "
-                        + simulator.getTotalReferences()
+                "Memory Accesses: " + simulator.getTotalReferences()
         );
-
-        // Address translation
-        view.updateAddressTranslation(
-                result.getLogicalAddress(),
-                result.getPageNumber(),
-                result.getOffset(),
-                result.getFrameNumber(),
-                result.getPhysicalAddress(),
-                result.isPageFault()
+        view.getPageFaultLabel().setText(
+                "Page Faults: " + simulator.getPageFaultCount()
         );
-
-        // Page Table
-        view.updatePageTable(
-                simulator.getPageTable().getMappings()
+        view.getPageHitLabel().setText(
+                "Page Hits: " + simulator.getPageHitCount()
         );
+        view.getTlbHitLabel().setText(
+                "TLB Hits: " + simulator.getTlbHitCount()
+        );
+        view.getPageFaultRateLabel().setText(
+                String.format("Page Fault Rate: %.2f%%",
+                        simulator.getPageFaultRate() * 100)
+        );
+        view.getTlbHitRateLabel().setText(
+                String.format("TLB Hit Rate: %.2f%%",
+                        simulator.getTlbHitRate() * 100)
+        );
+    }
 
-        // Animate accessed Page Table row
-        if (result.isPageFault()) {
+    // =========================================
+    // ALGORITHM STATE + TLB CONTENT
+    // =========================================
 
-            view.animatePageTableRow(
-                    result.getPageNumber(),
-                    result.getFrameNumber(),
-                    result.isPageReplacement()
-            );
+    private void updateStatePanels() {
+
+        PageReplacementAlgorithm algorithm = simulator.getAlgorithm();
+        String state;
+
+        if (algorithm instanceof FIFOAlgorithm fifo) {
+
+            state = "FIFO queue (oldest first): "
+                    + joinOrDash(fifo.getInsertionOrder());
+
+        } else if (algorithm instanceof LRUAlgorithm lru) {
+
+            state = "LRU order (least recently used first): "
+                    + joinOrDash(lru.getUsageOrder());
+
+        } else {
+
+            List<String> parts = new ArrayList<>();
+
+            for (int page : simulator.getPageTable().getMappings().keySet()) {
+
+                int nextUse = OptimalAlgorithm.findNextUse(
+                        page,
+                        referencePages,
+                        currentIndex - 1
+                );
+
+                parts.add("Page " + page + " → "
+                        + (nextUse == -1 ? "never" : "step " + (nextUse + 1)));
+            }
+
+            state = "OPT next use: "
+                    + (parts.isEmpty() ? "-" : String.join(", ", parts));
         }
 
-        // Simulation history
-        view.addHistoryRow(
-                currentIndex,
-                result
-        );
+        view.getAlgorithmStateLabel().setText(state);
 
-        // Console output
-        System.out.println(
-                "Logical Address: "
-                        + result.getLogicalAddress()
-        );
+        TLB tlb = simulator.getTLB();
+        List<String> entries = new ArrayList<>();
 
-        System.out.println(
-                "Page Number: "
-                        + result.getPageNumber()
-        );
-
-        System.out.println(
-                "Offset: "
-                        + result.getOffset()
-        );
-
-        System.out.println(
-                "Frame Number: "
-                        + result.getFrameNumber()
-        );
-
-        System.out.println(
-                "Physical Address: "
-                        + result.getPhysicalAddress()
-        );
-
-        System.out.println(
-                "Page Fault: "
-                        + result.isPageFault()
-        );
-
-        System.out.println(
-                "Page Hit: "
-                        + result.isPageHit()
-        );
-
-        System.out.println(
-                "TLB Hit: "
-                        + result.isTlbHit()
-        );
-
-        if (result.isPageReplacement()) {
-
-            System.out.println(
-                    "Victim Page: "
-                            + result.getVictimPageNumber()
-            );
-
-            System.out.println(
-                    "Victim Frame: "
-                            + result.getVictimFrameNumber()
-            );
+        for (Map.Entry<Integer, Integer> entry : tlb.getEntries().entrySet()) {
+            entries.add(entry.getKey() + "→" + entry.getValue());
         }
+
+        view.getTlbContentLabel().setText(
+                "TLB (" + tlb.getSize() + "/" + tlb.getCapacity()
+                        + ", page→frame, oldest first): "
+                        + (entries.isEmpty() ? "-" : String.join(", ", entries))
+        );
+    }
+
+    private String joinOrDash(List<Integer> values) {
+
+        if (values.isEmpty()) {
+            return "-";
+        }
+
+        List<String> parts = new ArrayList<>();
+        for (int value : values) {
+            parts.add(String.valueOf(value));
+        }
+
+        return String.join(", ", parts);
     }
 
     // =========================================
     // MEMORY VISUALIZATION
     // =========================================
 
-    private void refreshMemoryFrames() {
+    private String backgroundFor(SimulationResult result) {
 
-        refreshMemoryFrames(null);
+        if (result.isPageReplacement()) {
+            return COLOR_REPLACE_BG;
+        }
+        if (result.isPageFault()) {
+            return COLOR_FAULT_BG;
+        }
+        if (result.isTlbHit()) {
+            return COLOR_TLB_BG;
+        }
+        return COLOR_HIT_BG;
     }
 
-    private void refreshMemoryFrames(
-            SimulationResult result) {
+    private void refreshMemoryFrames(SimulationResult result) {
 
-        VBox memoryBox =
-                view.getMemoryFramesBox();
-
+        Pane memoryBox = view.getMemoryFramesBox();
         memoryBox.getChildren().clear();
 
-        if (simulator == null) {
+        Label accessedLabel = null;
+
+        for (Frame frame : simulator.getPhysicalMemory().getFrames()) {
+
+            String content = frame.getPage() == null
+                    ? "Empty"
+                    : "Page " + frame.getPage().getPageNumber();
+
+            Label frameLabel = new Label(
+                    "Frame " + frame.getFrameNumber() + "  →  " + content
+            );
+
+            frameLabel.setPrefWidth(150);
+            frameLabel.setPrefHeight(40);
+            frameLabel.setStyle(
+                    frameStyle(COLOR_DEFAULT_BG, COLOR_DEFAULT_BORDER)
+            );
+
+            if (result != null
+                    && frame.getFrameNumber() == result.getFrameNumber()) {
+                accessedLabel = frameLabel;
+            }
+
+            memoryBox.getChildren().add(frameLabel);
+        }
+
+        if (result == null) {
             return;
         }
 
-        int accessedFrame = -1;
-
-        if (result != null) {
-
-            accessedFrame =
-                    result.getFrameNumber();
+        if (accessedLabel == null) {
+            finishAnimation();
+            return;
         }
 
-        for (Frame frame :
-                simulator.getPhysicalMemory().getFrames()) {
-
-            int frameNumber =
-                    frame.getFrameNumber();
-
-            String content;
-
-            if (frame.getPage() == null) {
-
-                content = "Empty";
-
-            } else {
-
-                content = "Page "
-                        + frame.getPage().getPageNumber();
-            }
-
-            Label frameLabel = new Label(
-                    "Frame "
-                            + frameNumber
-                            + "  →  "
-                            + content
-            );
-
-            frameLabel.setPrefWidth(300);
-            frameLabel.setPrefHeight(40);
-
-            String defaultStyle =
-                    "-fx-padding: 10;"
-                            + "-fx-background-color: #dbeafe;"
-                            + "-fx-border-color: #93c5fd;"
-                            + "-fx-border-radius: 5;"
-                            + "-fx-background-radius: 5;";
-
-            frameLabel.setStyle(defaultStyle);
-
-            // PAGE REPLACEMENT
-            if (result != null
-                    && result.isPageReplacement()
-                    && frameNumber
-                    == result.getVictimFrameNumber()) {
-
-                animatePageReplacement(
-                        frameLabel,
-                        result
-                );
-            }
-
-            // PAGE FAULT
-            else if (result != null
-                    && result.isPageFault()
-                    && frameNumber == accessedFrame) {
-
-                animatePageFault(frameLabel);
-            }
-
-            // PAGE HIT
-            else if (result != null
-                    && result.isPageHit()
-                    && frameNumber == accessedFrame) {
-
-                animatePageHit(frameLabel);
-            }
-
-            // TLB HIT
-            if (result != null
-                    && result.isTlbHit()
-                    && frameNumber == accessedFrame) {
-
-                animateTlbHit(frameLabel);
-            }
-
-            memoryBox.getChildren().add(
-                    frameLabel
-            );
+        // Нэг алхамд зөвхөн нэг animation
+        if (result.isPageReplacement()) {
+            animatePageReplacement(accessedLabel, result);
+        } else if (result.isPageFault()) {
+            animatePulse(accessedLabel, COLOR_FAULT_BG, COLOR_FAULT_BORDER);
+        } else if (result.isTlbHit()) {
+            animatePulse(accessedLabel, COLOR_TLB_BG, COLOR_TLB_BORDER);
+        } else {
+            animatePulse(accessedLabel, COLOR_HIT_BG, COLOR_HIT_BORDER);
         }
     }
 
@@ -477,99 +429,49 @@ public class MainController {
     // PAGE REPLACEMENT TRANSITION
     // =========================================
 
-    private void animatePageReplacement(
-            Label frameLabel,
-            SimulationResult result) {
+    private void animatePageReplacement(Label frameLabel,
+                                        SimulationResult result) {
 
-        int victimPage =
-                result.getVictimPageNumber();
+        int victimPage = result.getVictimPageNumber();
+        int newPage = result.getPageNumber();
+        int frameNumber = result.getVictimFrameNumber();
 
-        int newPage =
-                result.getPageNumber();
-
-        int frameNumber =
-                result.getVictimFrameNumber();
-
-        animationRunning = true;
-
-        view.getNextStepButton().setDisable(true);
-
-        // Stage 1: Victim Page exits
+        // Stage 1: Victim Page гарна
         frameLabel.setText(
                 "Frame " + frameNumber
-                        + "  →  Page " + victimPage
-                        + " (Removing...)"
+                        + "  →  Page " + victimPage + " (Removing...)"
         );
-
         frameLabel.setStyle(
-                "-fx-padding: 10;"
-                        + "-fx-background-color: #fecaca;"
-                        + "-fx-border-color: #ef4444;"
-                        + "-fx-border-width: 2;"
-                        + "-fx-border-radius: 5;"
-                        + "-fx-background-radius: 5;"
+                frameStyle(COLOR_EMPTY_BG, COLOR_REPLACE_BORDER)
         );
 
         TranslateTransition moveOut =
-                new TranslateTransition(
-                        Duration.millis(400),
-                        frameLabel
-                );
-
+                new TranslateTransition(Duration.millis(400), frameLabel);
         moveOut.setFromX(0);
-        moveOut.setToX(-350);
+        moveOut.setToX(-200);
 
         FadeTransition fadeOut =
-                new FadeTransition(
-                        Duration.millis(400),
-                        frameLabel
-                );
-
+                new FadeTransition(Duration.millis(400), frameLabel);
         fadeOut.setFromValue(1.0);
         fadeOut.setToValue(0.0);
 
         ParallelTransition exitAnimation =
-                new ParallelTransition(
-                        moveOut,
-                        fadeOut
-                );
+                new ParallelTransition(moveOut, fadeOut);
 
-        // Stage 2: New Page enters
+        // Stage 2: Шинэ Page орно
         TranslateTransition moveIn =
-                new TranslateTransition(
-                        Duration.millis(500),
-                        frameLabel
-                );
-
-        moveIn.setFromX(350);
+                new TranslateTransition(Duration.millis(500), frameLabel);
+        moveIn.setFromX(200);
         moveIn.setToX(0);
 
         FadeTransition fadeIn =
-                new FadeTransition(
-                        Duration.millis(500),
-                        frameLabel
-                );
-
+                new FadeTransition(Duration.millis(500), frameLabel);
         fadeIn.setFromValue(0.0);
         fadeIn.setToValue(1.0);
 
         ParallelTransition enterAnimation =
-                new ParallelTransition(
-                        moveIn,
-                        fadeIn
-                );
+                new ParallelTransition(moveIn, fadeIn);
 
-        // Stage 3: Show Empty Frame
-        FadeTransition emptyTransition =
-                new FadeTransition(
-                        Duration.millis(150),
-                        frameLabel
-                );
-
-        emptyTransition.setFromValue(0.0);
-        emptyTransition.setToValue(1.0);
-
-        // Stage 4: Exit animation completed
         exitAnimation.setOnFinished(event -> {
 
             if (!animationRunning) {
@@ -577,41 +479,16 @@ public class MainController {
             }
 
             frameLabel.setText(
-                    "Frame " + frameNumber
-                            + "  →  Empty"
+                    "Frame " + frameNumber + "  →  Page " + newPage
             );
-
             frameLabel.setStyle(
-                    "-fx-padding: 10;"
-                            + "-fx-background-color: #f3f4f6;"
-                            + "-fx-border-color: #9ca3af;"
-                            + "-fx-border-width: 2;"
-                            + "-fx-border-radius: 5;"
-                            + "-fx-background-radius: 5;"
+                    frameStyle(COLOR_REPLACE_BG, COLOR_REPLACE_BORDER)
             );
 
-            frameLabel.setTranslateX(0);
-            frameLabel.setOpacity(1.0);
-
-            // Stage 5: New Page arrives
-            frameLabel.setText(
-                    "Frame " + frameNumber
-                            + "  →  Page " + newPage
-            );
-
-            frameLabel.setStyle(
-                    "-fx-padding: 10;"
-                            + "-fx-background-color: #fed7aa;"
-                            + "-fx-border-color: #f97316;"
-                            + "-fx-border-width: 2;"
-                            + "-fx-border-radius: 5;"
-                            + "-fx-background-radius: 5;"
-            );
-
+            currentAnimation = enterAnimation;
             enterAnimation.play();
         });
 
-        // Stage 6: Animation completed
         enterAnimation.setOnFinished(event -> {
 
             if (!animationRunning) {
@@ -624,112 +501,32 @@ public class MainController {
             finishAnimation();
         });
 
-        // Start animation
         currentAnimation = exitAnimation;
-
         exitAnimation.play();
     }
 
     // =========================================
-    // PAGE FAULT ANIMATION
+    // FAULT / HIT / TLB HIT
     // =========================================
 
-    private void animatePageFault(
-            Label frameLabel) {
+    // Бүдгээс тод руу нэг удаа, бүрэн тодоор дуусна
+    private void animatePulse(Label frameLabel,
+                              String background,
+                              String border) {
 
-        frameLabel.setStyle(
-                "-fx-padding: 10;"
-                        + "-fx-background-color: #fed7aa;"
-                        + "-fx-border-color: #f97316;"
-                        + "-fx-border-width: 2;"
-                        + "-fx-border-radius: 5;"
-                        + "-fx-background-radius: 5;"
-        );
+        frameLabel.setStyle(frameStyle(background, border));
 
         FadeTransition animation =
-                new FadeTransition(
-                        Duration.millis(350),
-                        frameLabel
-                );
-
-        animation.setFromValue(0.4);
-        animation.setToValue(1.0);
-        animation.setCycleCount(2);
-        animation.setAutoReverse(true);
-
-        animation.setOnFinished(event ->
-                finishAnimation()
-        );
-
-        currentAnimation = animation;
-        animation.play();
-    }
-
-    // =========================================
-    // PAGE HIT ANIMATION
-    // =========================================
-
-    private void animatePageHit(
-            Label frameLabel) {
-
-        frameLabel.setStyle(
-                "-fx-padding: 10;"
-                        + "-fx-background-color: #bbf7d0;"
-                        + "-fx-border-color: #22c55e;"
-                        + "-fx-border-width: 2;"
-                        + "-fx-border-radius: 5;"
-                        + "-fx-background-radius: 5;"
-        );
-
-        FadeTransition animation =
-                new FadeTransition(
-                        Duration.millis(300),
-                        frameLabel
-                );
-
-        animation.setFromValue(0.5);
-        animation.setToValue(1.0);
-        animation.setCycleCount(2);
-        animation.setAutoReverse(true);
-
-        animation.setOnFinished(event ->
-                finishAnimation()
-        );
-
-        currentAnimation = animation;
-        animation.play();
-    }
-
-    // =========================================
-    // TLB HIT ANIMATION
-    // =========================================
-
-    private void animateTlbHit(
-            Label frameLabel) {
-
-        frameLabel.setStyle(
-                "-fx-padding: 10;"
-                        + "-fx-background-color: #bfdbfe;"
-                        + "-fx-border-color: #2563eb;"
-                        + "-fx-border-width: 2;"
-                        + "-fx-border-radius: 5;"
-                        + "-fx-background-radius: 5;"
-        );
-
-        FadeTransition animation =
-                new FadeTransition(
-                        Duration.millis(200),
-                        frameLabel
-                );
+                new FadeTransition(Duration.millis(450), frameLabel);
 
         animation.setFromValue(0.3);
         animation.setToValue(1.0);
-        animation.setCycleCount(2);
-        animation.setAutoReverse(true);
 
-        animation.setOnFinished(event ->
-                finishAnimation()
-        );
+        animation.setOnFinished(event -> {
+            if (animationRunning) {
+                finishAnimation();
+            }
+        });
 
         currentAnimation = animation;
         animation.play();
@@ -744,34 +541,58 @@ public class MainController {
         animationRunning = false;
         currentAnimation = null;
 
-        if (currentIndex < referenceString.size()) {
+        if (simulator == null) {
+            return;
+        }
 
-            view.getNextStepButton().setDisable(false);
+        if (currentIndex < referenceAddresses.size()) {
+
+            view.getNextStepButton().setDisable(autoPlay);
+
+            if (autoPlay) {
+                autoPlayTimer.playFromStart();
+            }
 
         } else {
-
-            view.getNextStepButton().setDisable(true);
-
-            view.getStatusLabel().setText(
-                    "Status: Simulation Completed"
-            );
+            completeSimulation();
         }
     }
-
-    // =========================================
-    // STOP CURRENT ANIMATION
-    // =========================================
 
     private void stopCurrentAnimation() {
 
         animationRunning = false;
 
         if (currentAnimation != null) {
-
             currentAnimation.stop();
-
             currentAnimation = null;
         }
+    }
+
+    // =========================================
+    // AUTO PLAY
+    // =========================================
+
+    private void toggleAutoPlay() {
+
+        if (autoPlay) {
+            stopAutoPlay();
+            view.getNextStepButton().setDisable(animationRunning);
+            return;
+        }
+
+        autoPlay = true;
+        view.getAutoPlayButton().setText("Pause");
+        view.getNextStepButton().setDisable(true);
+
+        if (!animationRunning) {
+            nextStep();
+        }
+    }
+
+    private void stopAutoPlay() {
+        autoPlay = false;
+        autoPlayTimer.stop();
+        view.getAutoPlayButton().setText("Auto Play");
     }
 
     // =========================================
@@ -780,123 +601,52 @@ public class MainController {
 
     private void resetSimulation() {
 
+        stopAutoPlay();
         stopCurrentAnimation();
 
-        if (simulator != null) {
-            simulator.reset();
-        }
-
         simulator = null;
-
-        referenceString =
-                new ArrayList<>();
-
+        referenceAddresses = new ArrayList<>();
+        referencePages = new ArrayList<>();
         currentIndex = 0;
 
-        // Clear Physical Memory
-        view.getMemoryFramesBox()
-                .getChildren()
-                .clear();
+        view.getMemoryFramesBox().getChildren().clear();
 
-        // Reset Statistics
-        view.getStatusLabel().setText(
-                "Status: Waiting"
-        );
+        view.getStatusLabel().setText("Status: Waiting");
+        view.getMemoryAccessLabel().setText("Memory Accesses: 0");
+        view.getPageFaultLabel().setText("Page Faults: 0");
+        view.getPageHitLabel().setText("Page Hits: 0");
+        view.getTlbHitLabel().setText("TLB Hits: 0");
+        view.getPageFaultRateLabel().setText("Page Fault Rate: 0.00%");
+        view.getTlbHitRateLabel().setText("TLB Hit Rate: 0.00%");
+        view.getAlgorithmStateLabel().setText("Algorithm State: -");
+        view.getTlbContentLabel().setText("TLB: -");
 
-        view.getPageFaultLabel().setText(
-                "Page Faults: 0"
-        );
-
-        view.getPageHitLabel().setText(
-                "Page Hits: 0"
-        );
-
-        view.getTlbHitLabel().setText(
-                "TLB Hits: 0"
-        );
-
-        view.getMemoryAccessLabel().setText(
-                "Memory Accesses: 0"
-        );
-
-        // Clear Page Table
-        view.updatePageTable(
-                Collections.emptyMap()
-        );
-
-        // Clear History
+        view.clearPageTableHighlight();
+        view.updatePageTable(Collections.emptyMap());
         view.clearHistory();
+        view.clearAddressTranslation();
 
-        // Reset Address Translation
-        view.updateAddressTranslation(
-                0, 0, 0, 0, 0, false
-        );
+        view.setConfigurationDisabled(false);
 
-        // Reset Buttons
         view.getStartButton().setDisable(false);
-
         view.getNextStepButton().setDisable(true);
-
+        view.getAutoPlayButton().setDisable(true);
         view.getResetButton().setDisable(true);
-    }
-
-    // =========================================
-    // PARSE REFERENCE STRING
-    // =========================================
-
-    private List<Integer> parseReferenceString(
-            String input) {
-
-        List<Integer> pages =
-                new ArrayList<>();
-
-        String[] tokens =
-                input.trim().split("[,\\s]+");
-
-        for (String token : tokens) {
-
-            if (token.isBlank()) {
-                continue;
-            }
-
-            int page =
-                    Integer.parseInt(token);
-
-            if (page < 0 || page > 255) {
-
-                throw new IllegalArgumentException(
-                        "Page numbers must be between 0 and 255."
-                );
-            }
-
-            pages.add(page);
-        }
-
-        return pages;
     }
 
     // =========================================
     // ALGORITHM FACTORY
     // =========================================
 
-    private PageReplacementAlgorithm createAlgorithm(
-            String algorithmName) {
+    private PageReplacementAlgorithm createAlgorithm(String algorithmName) {
 
         return switch (algorithmName) {
-
-            case "FIFO" ->
-                    new FIFOAlgorithm();
-
-            case "LRU" ->
-                    new LRUAlgorithm();
-
-            case "OPT" ->
-                    new OptimalAlgorithm();
-
-            default ->
-                    throw new IllegalArgumentException(
-                            "Unknown page replacement algorithm."
-                    );
+            case "FIFO" -> new FIFOAlgorithm();
+            case "LRU" -> new LRUAlgorithm();
+            case "OPT" -> new OptimalAlgorithm();
+            default -> throw new IllegalArgumentException(
+                    "Unknown page replacement algorithm."
+            );
         };
     }
 
@@ -904,26 +654,15 @@ public class MainController {
     // ERROR MESSAGE
     // =========================================
 
-    private void showError(
-            String message) {
+    private void showError(String message) {
 
-        Alert alert =
-                new Alert(
-                        Alert.AlertType.ERROR
-                );
+        Alert alert = new Alert(Alert.AlertType.ERROR);
 
-        alert.setTitle(
-                "Simulation Error"
-        );
+        alert.setTitle("Simulation Error");
+        alert.setHeaderText("Invalid input or simulation error");
+        alert.setContentText(message);
 
-        alert.setHeaderText(
-                "Something went wrong"
-        );
-
-        alert.setContentText(
-                message
-        );
-
-        alert.showAndWait();
+        // Animation/timer дотроос дуудагдсан ч ажиллахын тулд
+        Platform.runLater(alert::showAndWait);
     }
 }

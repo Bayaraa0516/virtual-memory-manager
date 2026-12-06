@@ -1,8 +1,8 @@
-
 package mn.edu.vmm;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
 import javafx.stage.Stage;
 
 import mn.edu.vmm.ui.DashboardView;
@@ -18,10 +18,15 @@ public class Main extends Application {
 
         new MainController(dashboardView);
 
+        // Жижиг дэлгэц дээр бүх хэсэг scroll-оор харагдана
+        ScrollPane root = new ScrollPane(dashboardView);
+        root.setFitToWidth(true);
+        root.setFitToHeight(true);
+
         Scene scene = new Scene(
-                dashboardView,
-                1200,
-                750
+                root,
+                1280,
+                820
         );
 
         stage.setTitle("Virtual Memory Manager");

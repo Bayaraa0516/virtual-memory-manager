@@ -1,6 +1,7 @@
 
 package mn.edu.vmm.core;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -81,7 +82,14 @@ public class TLB {
         return (double) hitCount / total;
     }
 
+    // Нэмэгдсэн дарааллаар (хамгийн эртнийх эхэндээ)
     public Map<Integer, Integer> getEntries() {
-        return Map.copyOf(entries);
+        return Collections.unmodifiableMap(
+                new LinkedHashMap<>(entries)
+        );
+    }
+
+    public int getCapacity() {
+        return TLB_SIZE;
     }
 }

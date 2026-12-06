@@ -1,24 +1,53 @@
-
 package mn.edu.vmm.ui;
 
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.collections.FXCollections;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.animation.FadeTransition;
-import javafx.util.Duration;
-import javafx.animation.ScaleTransition;
-import javafx.scene.control.TableRow;
+
+import mn.edu.vmm.model.SimulationResult;
+
+import java.util.Map;
 
 public class DashboardView extends BorderPane {
+
+    // =========================================
+    // COLORS (Physical Memory, Page Table, legend бүгд ижил)
+    // =========================================
+
+    public static final String COLOR_DEFAULT_BG = "#f8fafc";
+    public static final String COLOR_DEFAULT_BORDER = "#cbd5e1";
+
+    public static final String COLOR_FAULT_BG = "#fed7aa";
+    public static final String COLOR_FAULT_BORDER = "#f97316";
+
+    public static final String COLOR_REPLACE_BG = "#fecaca";
+    public static final String COLOR_REPLACE_BORDER = "#dc2626";
+
+    public static final String COLOR_HIT_BG = "#bbf7d0";
+    public static final String COLOR_HIT_BORDER = "#16a34a";
+
+    public static final String COLOR_TLB_BG = "#93c5fd";
+    public static final String COLOR_TLB_BORDER = "#1d4ed8";
+
+    public static final String COLOR_EMPTY_BG = "#e5e7eb";
+    public static final String COLOR_EMPTY_BORDER = "#9ca3af";
+
+    private static final String PANEL_STYLE =
+            "-fx-border-color: #cccccc;"
+                    + "-fx-border-radius: 8;"
+                    + "-fx-background-radius: 8;";
 
     private TextField frameCountField;
     private TextField referenceStringField;
     private ComboBox<String> algorithmBox;
+    private ComboBox<String> inputModeBox;
 
     private Button startButton;
     private Button nextStepButton;
+    private Button autoPlayButton;
     private Button resetButton;
 
     private Label statusLabel;
@@ -26,19 +55,26 @@ public class DashboardView extends BorderPane {
     private Label pageHitLabel;
     private Label tlbHitLabel;
     private Label memoryAccessLabel;
+    private Label pageFaultRateLabel;
+    private Label tlbHitRateLabel;
 
     private Label logicalAddressLabel;
     private Label pageNumberLabel;
     private Label offsetLabel;
     private Label frameNumberLabel;
     private Label physicalAddressLabel;
+    private Label valueLabel;
     private Label pageFaultStatusLabel;
+    private Label victimLabel;
 
-    private VBox memoryFramesBox;
+    private FlowPane memoryFramesBox;
+    private Label algorithmStateLabel;
+    private Label tlbContentLabel;
 
     private TableView<String[]> pageTableView;
-    private int animatedPageNumber = -1;
-    private boolean replacementAnimation = false;
+    private int highlightedPage = -1;
+    private String highlightedRowStyle = "";
+
     private TableView<String[]> historyTable;
 
     public DashboardView() {
@@ -46,12 +82,27 @@ public class DashboardView extends BorderPane {
         setPadding(new Insets(15));
 
         createHeader();
-        createConfigurationPanel();
+        createLeftPanel();
         createMemoryPanel();
         createAddressTranslationPanel();
-        createPageTablePanel();
-        createHistoryPanel();
-        createStatisticsPanel();
+        createTablesPanel();
+    }
+
+    // =========================================
+    // STYLE HELPERS
+    // =========================================
+
+    public static String frameStyle(String background, String border) {
+        return "-fx-padding: 10;"
+                + "-fx-background-color: " + background + ";"
+                + "-fx-border-color: " + border + ";"
+                + "-fx-border-width: 2;"
+                + "-fx-border-radius: 5;"
+                + "-fx-background-radius: 5;";
+    }
+
+    public static String rowStyle(String background) {
+        return "-fx-background-color: " + background + ";";
     }
 
     // =========================================
@@ -72,84 +123,96 @@ public class DashboardView extends BorderPane {
         );
 
         VBox header = new VBox(5, title, subtitle);
-        header.setPadding(new Insets(10));
+        header.setPadding(new Insets(0, 0, 10, 0));
 
         setTop(header);
     }
 
     // =========================================
-    // SIMULATION CONFIGURATION
+    // CONFIGURATION + STATISTICS
     // =========================================
 
-    private void createConfigurationPanel() {
+    private void createLeftPanel() {
 
         frameCountField = new TextField("4");
         frameCountField.setPrefWidth(80);
 
+        inputModeBox = new ComboBox<>();
+        inputModeBox.getItems().addAll(
+                "Page Numbers", "Logical Addresses"
+        );
+        inputModeBox.setValue("Page Numbers");
+
         referenceStringField = new TextField(
                 "1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5"
         );
+        referenceStringField.setPrefWidth(300);
 
         algorithmBox = new ComboBox<>();
-
         algorithmBox.getItems().addAll(
                 "FIFO", "LRU", "OPT"
         );
-
         algorithmBox.setValue("FIFO");
 
         startButton = new Button("Start Simulation");
         nextStepButton = new Button("Next Step");
+        autoPlayButton = new Button("Auto Play");
         resetButton = new Button("Reset");
 
         nextStepButton.setDisable(true);
+        autoPlayButton.setDisable(true);
         resetButton.setDisable(true);
 
-        HBox frameRow = new HBox(
-                10,
-                new Label("Number of Frames:"),
-                frameCountField
+        Label hint = new Label(
+                "Frames: 1-256. Page Numbers: 0-255.\n"
+                        + "Logical Addresses: 0-65535 (or 0x hex)."
         );
-
-        HBox algorithmRow = new HBox(
-                10,
-                new Label("Algorithm:"),
-                algorithmBox
-        );
-
-        HBox referenceRow = new HBox(
-                10,
-                new Label("Reference String:"),
-                referenceStringField
-        );
-
-        HBox buttons = new HBox(
-                10,
-                startButton,
-                nextStepButton,
-                resetButton
-        );
+        hint.setStyle("-fx-text-fill: #64748b; -fx-font-size: 11px;");
 
         VBox configuration = new VBox(
-                15,
-                new Label("Simulation Configuration"),
-                frameRow,
-                algorithmRow,
-                referenceRow,
-                buttons
+                10,
+                boldLabel("Simulation Configuration"),
+                new HBox(10, new Label("Number of Frames:"), frameCountField),
+                new HBox(10, new Label("Algorithm:"), algorithmBox),
+                new HBox(10, new Label("Input Mode:"), inputModeBox),
+                new Label("Reference String:"),
+                referenceStringField,
+                hint,
+                new HBox(8, startButton, nextStepButton),
+                new HBox(8, autoPlayButton, resetButton)
         );
 
         configuration.setPadding(new Insets(15));
+        configuration.setStyle(PANEL_STYLE);
 
-        configuration.setStyle(
-                "-fx-border-color: #cccccc;"
-                        + "-fx-border-radius: 8;"
-                        + "-fx-background-radius: 8;"
+        statusLabel = new Label("Status: Waiting");
+        pageFaultLabel = new Label("Page Faults: 0");
+        pageHitLabel = new Label("Page Hits: 0");
+        tlbHitLabel = new Label("TLB Hits: 0");
+        memoryAccessLabel = new Label("Memory Accesses: 0");
+        pageFaultRateLabel = new Label("Page Fault Rate: 0.00%");
+        tlbHitRateLabel = new Label("TLB Hit Rate: 0.00%");
+
+        VBox statistics = new VBox(
+                6,
+                boldLabel("Simulation Statistics"),
+                statusLabel,
+                memoryAccessLabel,
+                pageFaultLabel,
+                pageHitLabel,
+                tlbHitLabel,
+                pageFaultRateLabel,
+                tlbHitRateLabel
         );
 
-        configuration.setPrefWidth(320);
+        statistics.setPadding(new Insets(15));
+        statistics.setStyle(PANEL_STYLE);
 
-        setLeft(configuration);
+        VBox left = new VBox(10, configuration, statistics);
+        left.setPrefWidth(340);
+        left.setMinWidth(340);
+
+        setLeft(left);
     }
 
     // =========================================
@@ -158,19 +221,76 @@ public class DashboardView extends BorderPane {
 
     private void createMemoryPanel() {
 
-        memoryFramesBox = new VBox(10);
+        memoryFramesBox = new FlowPane(10, 10);
+        memoryFramesBox.setPadding(new Insets(5));
+        memoryFramesBox.setPrefWrapLength(320);
 
-        Label title = new Label("Physical Memory");
+        ScrollPane framesScroll = new ScrollPane(memoryFramesBox);
+        framesScroll.setFitToWidth(true);
+        framesScroll.setPrefViewportHeight(210);
+        framesScroll.setMinViewportHeight(120);
+        framesScroll.setStyle("-fx-background-color: transparent;");
+
+        algorithmStateLabel = new Label("Algorithm State: -");
+        algorithmStateLabel.setWrapText(true);
+
+        tlbContentLabel = new Label("TLB: -");
+        tlbContentLabel.setWrapText(true);
 
         VBox memoryPanel = new VBox(
-                15,
-                title,
-                memoryFramesBox
+                10,
+                boldLabel("Physical Memory"),
+                createLegend(),
+                framesScroll,
+                algorithmStateLabel,
+                tlbContentLabel
         );
 
-        memoryPanel.setPadding(new Insets(15));
+        memoryPanel.setPadding(new Insets(0, 15, 0, 15));
 
         setCenter(memoryPanel);
+    }
+
+    private FlowPane createLegend() {
+
+        FlowPane legend = new FlowPane(12, 6);
+
+        legend.getChildren().addAll(
+                legendItem(COLOR_FAULT_BG, COLOR_FAULT_BORDER,
+                        "Page Fault (free frame)"),
+                legendItem(COLOR_REPLACE_BG, COLOR_REPLACE_BORDER,
+                        "Page Replacement"),
+                legendItem(COLOR_HIT_BG, COLOR_HIT_BORDER,
+                        "Page Hit (TLB miss)"),
+                legendItem(COLOR_TLB_BG, COLOR_TLB_BORDER,
+                        "TLB Hit"),
+                legendItem(COLOR_DEFAULT_BG, COLOR_DEFAULT_BORDER,
+                        "Loaded / not accessed")
+        );
+
+        return legend;
+    }
+
+    private HBox legendItem(String background,
+                            String border,
+                            String text) {
+
+        Region box = new Region();
+        box.setPrefSize(14, 14);
+        box.setMinSize(14, 14);
+        box.setStyle(
+                "-fx-background-color: " + background + ";"
+                        + "-fx-border-color: " + border + ";"
+                        + "-fx-border-width: 2;"
+        );
+
+        Label label = new Label(text);
+        label.setStyle("-fx-font-size: 11px;");
+
+        HBox item = new HBox(5, box, label);
+        item.setAlignment(Pos.CENTER_LEFT);
+
+        return item;
     }
 
     // =========================================
@@ -179,367 +299,209 @@ public class DashboardView extends BorderPane {
 
     private void createAddressTranslationPanel() {
 
-        logicalAddressLabel =
-                new Label("Logical Address: -");
+        logicalAddressLabel = new Label();
+        pageNumberLabel = new Label();
+        offsetLabel = new Label();
+        frameNumberLabel = new Label();
+        physicalAddressLabel = new Label();
+        valueLabel = new Label();
+        pageFaultStatusLabel = new Label();
+        victimLabel = new Label();
 
-        pageNumberLabel =
-                new Label("Page Number: -");
-
-        offsetLabel =
-                new Label("Offset: -");
-
-        frameNumberLabel =
-                new Label("Frame Number: -");
-
-        physicalAddressLabel =
-                new Label("Physical Address: -");
-
-        pageFaultStatusLabel =
-                new Label("Page Fault: -");
+        clearAddressTranslation();
 
         VBox translationPanel = new VBox(
                 8,
-                new Label("Address Translation"),
+                boldLabel("Address Translation"),
                 logicalAddressLabel,
                 pageNumberLabel,
                 offsetLabel,
                 frameNumberLabel,
                 physicalAddressLabel,
-                pageFaultStatusLabel
+                valueLabel,
+                pageFaultStatusLabel,
+                victimLabel
         );
 
         translationPanel.setPadding(new Insets(15));
-
-        translationPanel.setStyle(
-                "-fx-border-color: #cccccc;"
-                        + "-fx-border-radius: 8;"
-                        + "-fx-background-radius: 8;"
-        );
+        translationPanel.setStyle(PANEL_STYLE);
+        translationPanel.setPrefWidth(230);
+        translationPanel.setMinWidth(230);
 
         setRight(translationPanel);
     }
 
     // =========================================
-    // PAGE TABLE
+    // PAGE TABLE + SIMULATION HISTORY
     // =========================================
 
-    private void createPageTablePanel() {
+    private void createTablesPanel() {
+
+        createPageTable();
+        createHistoryTable();
+
+        VBox pageTablePanel = new VBox(
+                8,
+                boldLabel("Page Table"),
+                pageTableView
+        );
+        pageTablePanel.setPrefWidth(260);
+        pageTablePanel.setMinWidth(220);
+
+        VBox historyPanel = new VBox(
+                8,
+                boldLabel("Simulation History"),
+                historyTable
+        );
+        HBox.setHgrow(historyPanel, Priority.ALWAYS);
+
+        HBox tables = new HBox(15, pageTablePanel, historyPanel);
+        tables.setPadding(new Insets(15, 0, 0, 0));
+
+        setBottom(tables);
+    }
+
+    private void createPageTable() {
 
         pageTableView = new TableView<>();
 
-        TableColumn<String[], String> pageColumn =
-                new TableColumn<>("Page Number");
-
-        pageColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[0]
-                )
+        pageTableView.getColumns().add(
+                column("Page Number", 0)
+        );
+        pageTableView.getColumns().add(
+                column("Frame Number", 1)
         );
 
-        TableColumn<String[], String> frameColumn =
-                new TableColumn<>("Frame Number");
+        // Одоо хандсан Page-ийн мөрийг тодруулна
+        pageTableView.setRowFactory(tableView -> new TableRow<>() {
 
-        frameColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[1]
-                )
-        );
+            @Override
+            protected void updateItem(String[] item, boolean empty) {
 
-        pageTableView.getColumns().addAll(
-                pageColumn,
-                frameColumn
-        );
-        pageTableView.setRowFactory(tableView -> {
+                super.updateItem(item, empty);
 
-            TableRow<String[]> row = new TableRow<>();
+                if (empty || item == null) {
+                    setStyle("");
+                    return;
+                }
 
-            row.itemProperty().addListener(
-                    (observable, oldItem, newItem) -> {
-
-                        if (newItem == null) {
-
-                            row.setStyle("");
-
-                        } else {
-
-                            try {
-
-                                int pageNumber =
-                                        Integer.parseInt(newItem[0]);
-
-                                if (pageNumber == animatedPageNumber) {
-
-                                    if (replacementAnimation) {
-
-                                        row.setStyle(
-                                                "-fx-background-color: #fed7aa;"
-                                                        + "-fx-border-color: #f97316;"
-                                                        + "-fx-border-width: 2;"
-                                        );
-
-                                    } else {
-
-                                        row.setStyle(
-                                                "-fx-background-color: #bbf7d0;"
-                                                        + "-fx-border-color: #22c55e;"
-                                                        + "-fx-border-width: 2;"
-                                        );
-                                    }
-
-                                } else {
-
-                                    row.setStyle("");
-                                }
-
-                            } catch (NumberFormatException exception) {
-
-                                row.setStyle("");
-                            }
-                        }
-                    }
-            );
-
-            return row;
+                if (Integer.parseInt(item[0]) == highlightedPage) {
+                    setStyle(highlightedRowStyle);
+                } else {
+                    setStyle("");
+                }
+            }
         });
 
         pageTableView.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY
+                TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN
         );
-
-        pageTableView.setPrefHeight(200);
-
-        Label title = new Label("Page Table");
-
-        VBox pageTablePanel = new VBox(
-                10,
-                title,
-                pageTableView
-        );
-
-        pageTablePanel.setPadding(new Insets(15));
-
-        setBottom(pageTablePanel);
+        pageTableView.setPrefHeight(190);
+        pageTableView.setPlaceholder(new Label("Empty"));
     }
 
-    // =========================================
-    // SIMULATION HISTORY TABLE
-    // =========================================
-
-    private void createHistoryPanel() {
+    private void createHistoryTable() {
 
         historyTable = new TableView<>();
 
-        // Step
-        TableColumn<String[], String> stepColumn =
-                new TableColumn<>("Step");
+        String[] headers = {
+                "Step",
+                "Logical Address",
+                "Page",
+                "Offset",
+                "Frame",
+                "Physical Address",
+                "Value",
+                "Page Fault",
+                "Page Hit",
+                "TLB Hit",
+                "Victim Page"
+        };
 
-        stepColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[0]
-                )
-        );
-
-        // Logical Address
-        TableColumn<String[], String> logicalColumn =
-                new TableColumn<>("Logical Address");
-
-        logicalColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[1]
-                )
-        );
-
-        // Page
-        TableColumn<String[], String> pageColumn =
-                new TableColumn<>("Page");
-
-        pageColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[2]
-                )
-        );
-
-        // Offset
-        TableColumn<String[], String> offsetColumn =
-                new TableColumn<>("Offset");
-
-        offsetColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[3]
-                )
-        );
-
-        // Frame
-        TableColumn<String[], String> frameColumn =
-                new TableColumn<>("Frame");
-
-        frameColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[4]
-                )
-        );
-
-        // Physical Address
-        TableColumn<String[], String> physicalColumn =
-                new TableColumn<>("Physical Address");
-
-        physicalColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[5]
-                )
-        );
-
-        // Page Fault
-        TableColumn<String[], String> faultColumn =
-                new TableColumn<>("Page Fault");
-
-        faultColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[6]
-                )
-        );
-
-        // Page Hit - NEW
-        TableColumn<String[], String> pageHitColumn =
-                new TableColumn<>("Page Hit");
-
-        pageHitColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[7]
-                )
-        );
-
-        // TLB Hit
-        TableColumn<String[], String> tlbColumn =
-                new TableColumn<>("TLB Hit");
-
-        tlbColumn.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue()[8]
-                )
-        );
-
-        // Add all columns
-        historyTable.getColumns().addAll(
-                stepColumn,
-                logicalColumn,
-                pageColumn,
-                offsetColumn,
-                frameColumn,
-                physicalColumn,
-                faultColumn,
-                pageHitColumn,
-                tlbColumn
-        );
+        for (int i = 0; i < headers.length; i++) {
+            historyTable.getColumns().add(column(headers[i], i));
+        }
 
         historyTable.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY
+                TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN
         );
-
-        historyTable.setPrefHeight(250);
-
-        Label title = new Label("Simulation History");
-
-        VBox historyPanel = new VBox(
-                10,
-                title,
-                historyTable
-        );
-
-        historyPanel.setPadding(new Insets(15));
-
-        VBox existingBottom = (VBox) getBottom();
-
-        setBottom(new VBox(
-                10,
-                existingBottom,
-                historyPanel
-        ));
+        historyTable.setPrefHeight(190);
+        historyTable.setPlaceholder(new Label("No accesses yet"));
     }
 
-    // =========================================
-    // STATISTICS
-    // =========================================
+    private TableColumn<String[], String> column(String title,
+                                                 int index) {
 
-    private void createStatisticsPanel() {
+        TableColumn<String[], String> column =
+                new TableColumn<>(title);
 
-        statusLabel =
-                new Label("Status: Waiting");
-
-        pageFaultLabel =
-                new Label("Page Faults: 0");
-
-        pageHitLabel =
-                new Label("Page Hits: 0");
-
-        tlbHitLabel =
-                new Label("TLB Hits: 0");
-
-        memoryAccessLabel =
-                new Label("Memory Accesses: 0");
-
-        VBox statistics = new VBox(
-                10,
-                new Label("Simulation Statistics"),
-                statusLabel,
-                pageFaultLabel,
-                pageHitLabel,
-                tlbHitLabel,
-                memoryAccessLabel
+        column.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue()[index])
         );
+        column.setSortable(false);
 
-        statistics.setPadding(new Insets(15));
+        return column;
+    }
 
-        setBottom(new VBox(
-                10,
-                statistics,
-                getBottom()
-        ));
+    private Label boldLabel(String text) {
+        Label label = new Label(text);
+        label.setStyle("-fx-font-weight: bold;");
+        return label;
     }
 
     // =========================================
     // UPDATE ADDRESS TRANSLATION
     // =========================================
 
-    public void updateAddressTranslation(
-            int logicalAddress,
-            int pageNumber,
-            int offset,
-            int frameNumber,
-            int physicalAddress,
-            boolean pageFault) {
+    public void updateAddressTranslation(SimulationResult result) {
 
         logicalAddressLabel.setText(
-                "Logical Address: " + logicalAddress
+                "Logical Address: " + result.getLogicalAddress()
         );
-
         pageNumberLabel.setText(
-                "Page Number: " + pageNumber
+                "Page Number: " + result.getPageNumber()
         );
-
         offsetLabel.setText(
-                "Offset: " + offset
+                "Offset: " + result.getOffset()
         );
-
         frameNumberLabel.setText(
-                "Frame Number: " + frameNumber
+                "Frame Number: " + result.getFrameNumber()
         );
-
         physicalAddressLabel.setText(
-                "Physical Address: " + physicalAddress
+                "Physical Address: " + result.getPhysicalAddress()
         );
-
+        valueLabel.setText(
+                "Value (byte): " + result.getValue()
+        );
         pageFaultStatusLabel.setText(
-                "Page Fault: " + pageFault
+                "Page Fault: " + (result.isPageFault() ? "Yes" : "No")
+                        + (result.isTlbHit() ? "  (TLB hit)" : "")
         );
+        victimLabel.setText(
+                "Victim: " + (result.isPageReplacement()
+                        ? "Page " + result.getVictimPageNumber()
+                        + " (Frame " + result.getVictimFrameNumber() + ")"
+                        : "-")
+        );
+    }
+
+    public void clearAddressTranslation() {
+
+        logicalAddressLabel.setText("Logical Address: -");
+        pageNumberLabel.setText("Page Number: -");
+        offsetLabel.setText("Offset: -");
+        frameNumberLabel.setText("Frame Number: -");
+        physicalAddressLabel.setText("Physical Address: -");
+        valueLabel.setText("Value (byte): -");
+        pageFaultStatusLabel.setText("Page Fault: -");
+        victimLabel.setText("Victim: -");
     }
 
     // =========================================
     // UPDATE PAGE TABLE
     // =========================================
 
-    public void updatePageTable(
-            java.util.Map<Integer, Integer> mappings) {
+    public void updatePageTable(Map<Integer, Integer> mappings) {
 
         pageTableView.setItems(
                 FXCollections.observableArrayList()
@@ -556,80 +518,36 @@ public class DashboardView extends BorderPane {
         }
     }
 
-    // =========================================
-// ANIMATE PAGE TABLE ROW
-// =========================================
+    public void highlightPageTableRow(int pageNumber,
+                                      String background) {
 
-    public void animatePageTableRow(
-            int pageNumber,
-            int frameNumber,
-            boolean isReplacement) {
-
-        animatedPageNumber = pageNumber;
-        replacementAnimation = isReplacement;
+        highlightedPage = pageNumber;
+        highlightedRowStyle = rowStyle(background);
 
         pageTableView.refresh();
 
-        for (String[] row : pageTableView.getItems()) {
-
-            if (Integer.parseInt(row[0]) == pageNumber) {
-
-                pageTableView.getSelectionModel()
-                        .select(row);
-
-                pageTableView.scrollTo(row);
-
-                break;
-            }
-        }
-
-        TableRow<String[]> targetRow = null;
-
         for (int i = 0; i < pageTableView.getItems().size(); i++) {
 
-            TableRow<String[]> row =
-                    (TableRow<String[]>) pageTableView.lookup(
-                            ".table-row-cell"
-                    );
-
-            if (row != null
-                    && !row.isEmpty()
-                    && row.getItem() != null
-                    && Integer.parseInt(row.getItem()[0])
+            if (Integer.parseInt(pageTableView.getItems().get(i)[0])
                     == pageNumber) {
 
-                targetRow = row;
+                pageTableView.scrollTo(i);
                 break;
             }
         }
-
-        if (targetRow != null) {
-
-            ScaleTransition scale =
-                    new ScaleTransition(
-                            Duration.millis(250),
-                            targetRow
-                    );
-
-            scale.setFromX(1.0);
-            scale.setFromY(1.0);
-
-            scale.setToX(1.04);
-            scale.setToY(1.04);
-
-            scale.setAutoReverse(true);
-            scale.setCycleCount(2);
-
-            scale.play();
-        }
     }
+
+    public void clearPageTableHighlight() {
+        highlightedPage = -1;
+        highlightedRowStyle = "";
+        pageTableView.refresh();
+    }
+
     // =========================================
-    // ADD SIMULATION HISTORY
+    // SIMULATION HISTORY
     // =========================================
 
-    public void addHistoryRow(
-            int step,
-            mn.edu.vmm.model.SimulationResult result) {
+    public void addHistoryRow(int step, SimulationResult result) {
 
         historyTable.getItems().add(
                 new String[]{
@@ -639,20 +557,32 @@ public class DashboardView extends BorderPane {
                         String.valueOf(result.getOffset()),
                         String.valueOf(result.getFrameNumber()),
                         String.valueOf(result.getPhysicalAddress()),
+                        String.valueOf(result.getValue()),
                         result.isPageFault() ? "Yes" : "No",
                         result.isPageHit() ? "Yes" : "No",
-                        result.isTlbHit() ? "Yes" : "No"
+                        result.isTlbHit() ? "Yes" : "No",
+                        result.isPageReplacement()
+                                ? String.valueOf(result.getVictimPageNumber())
+                                : "-"
                 }
         );
+
+        historyTable.scrollTo(historyTable.getItems().size() - 1);
+    }
+
+    public void clearHistory() {
+        historyTable.getItems().clear();
     }
 
     // =========================================
-    // CLEAR HISTORY
+    // CONFIGURATION LOCK
     // =========================================
 
-    public void clearHistory() {
-
-        historyTable.getItems().clear();
+    public void setConfigurationDisabled(boolean disabled) {
+        frameCountField.setDisable(disabled);
+        algorithmBox.setDisable(disabled);
+        inputModeBox.setDisable(disabled);
+        referenceStringField.setDisable(disabled);
     }
 
     // =========================================
@@ -671,12 +601,20 @@ public class DashboardView extends BorderPane {
         return algorithmBox;
     }
 
+    public ComboBox<String> getInputModeBox() {
+        return inputModeBox;
+    }
+
     public Button getStartButton() {
         return startButton;
     }
 
     public Button getNextStepButton() {
         return nextStepButton;
+    }
+
+    public Button getAutoPlayButton() {
+        return autoPlayButton;
     }
 
     public Button getResetButton() {
@@ -703,7 +641,23 @@ public class DashboardView extends BorderPane {
         return memoryAccessLabel;
     }
 
-    public VBox getMemoryFramesBox() {
+    public Label getPageFaultRateLabel() {
+        return pageFaultRateLabel;
+    }
+
+    public Label getTlbHitRateLabel() {
+        return tlbHitRateLabel;
+    }
+
+    public Label getAlgorithmStateLabel() {
+        return algorithmStateLabel;
+    }
+
+    public Label getTlbContentLabel() {
+        return tlbContentLabel;
+    }
+
+    public Pane getMemoryFramesBox() {
         return memoryFramesBox;
     }
 }
