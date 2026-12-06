@@ -27,6 +27,7 @@
 \usepackage{xcolor}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
+\usetikzlibrary{positioning,arrows.meta}
 \graphicspath{{figures/}}
 \usepackage{hyperref}
 
@@ -109,8 +110,8 @@ Page Table, Address Translation, Simulation History-д дүрсэлнэ.
 \end{itemize}
 
 \textbf{Үр дүн.} 46 автомат тест бүгд тэнцсэн. 4 frame-тэй үндсэн тестэд FIFO 10, LRU 8, OPT 6
-Page Fault гарч БД1-тэй яг ижил хадгалагдсан. OPT-ийг 12 тусдаа JVM-д ажиллуулахад өмнө 6 удаа
-зөв victim гаргадаг байсан бол одоо 12 удаа бүгд \texttt{[4, 1]} гаргасан. Санамсаргүй 300
+Page Fault гарсан нь БД1-ийн үр дүнтэй яг ижил. OPT-ийг 12 тусдаа JVM-д ажиллуулахад өмнө 12-оос
+6-д нь зөв victim сонгодог байсан бол одоо 12 удаа бүгд \texttt{[4, 1]} сонгосон. Санамсаргүй 300
 тохиолдолд OPT нь FIFO, LRU-аас хэзээ ч олон fault гаргаагүй.
 
 \newpage
@@ -236,6 +237,32 @@ OPT нь ямар ч frame-ийн тоо, ямар ч Reference String дээр 
 \texttt{Address\allowbreak{}Translator}, \texttt{BackingStore}) нь хандалтыг гүйцэтгэнэ; (4) \textbf{Model ба
 алгоритм} (\texttt{PageTable}, \texttt{PhysicalMemory}, FIFO/LRU/OPT). БД2-т UI-аас тооцооллын
 код бүрэн салж, Controller нь зөвхөн \texttt{Simulation\allowbreak{}Result}-ийг дүрслэлд дамжуулдаг болсон.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=1.0cm, inner sep=4pt},
+  ui/.style={box, fill=blue!8}, ctl/.style={box, fill=green!10},
+  sim/.style={box, fill=orange!12}, mdl/.style={box, fill=gray!12},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}, lbl/.style={font=\scriptsize, midway}
+]
+\node[ui]  (ui)  {\textbf{UI}\\\texttt{DashboardView}};
+\node[ctl, right=1.5cm of ui] (ctl) {\textbf{Controller}\\\texttt{MainController}};
+\node[sim, right=1.5cm of ctl] (sim) {\textbf{Simulation}\\\texttt{VirtualMemorySimulator}};
+\node[sim, below=1.3cm of ctl, xshift=-3.2cm] (at) {1. \texttt{Address}\\\texttt{Translator}};
+\node[sim, right=0.35cm of at] (tlb) {2. \texttt{TLB}\\(16 мөр)};
+\node[mdl, right=0.35cm of tlb] (pt) {3. \texttt{PageTable},\\\texttt{PhysicalMemory}};
+\node[sim, right=0.35cm of pt] (bs) {4. \texttt{BackingStore}\\(Page Fault)};
+\node[mdl, right=0.35cm of bs] (alg) {5. FIFO / LRU /\\OPT (victim)};
+\draw[arr] (ui) -- node[lbl, above] {оролт} (ctl);
+\draw[arr] (ctl) -- node[lbl, above] {алхам} (sim);
+\foreach \n in {at, tlb, pt, bs, alg} \draw[arr] (sim.south) -- (\n.north);
+\draw[arr, dashed] (sim.north) -- ++(0,0.6) -| node[lbl, pos=0.25, above] {\texttt{SimulationResult}} (ui.north);
+\end{tikzpicture}}
+\caption{Эцсийн архитектур: давхаргууд ба хандалтын урсгал}
+\label{fig:arch}
+\end{figure}
 
 \subsection{Багц ба классууд}
 
@@ -495,7 +522,7 @@ Chapter 10: Virtual Memory, Programming Project.
 Repository & \url{https://github.com/Bayaraa0516/virtual-memory-manager} \\
 Release & \texttt{v1.0.0} (Report, Manual, Poster-той ижил commit) \\
 Хэл ба орчин & Java 25, JavaFX 25, Maven 3.9, JUnit 5.10 \\
-БД2 branch & \texttt{bd2}, Pull Request \#1 \\
+БД2 branch & \texttt{bd2}, \texttt{bd2-final}; Pull Request \#1, \#2 \\
 \hline
 \end{tabular}
 \end{center}
@@ -505,7 +532,7 @@ Release & \texttt{v1.0.0} (Report, Manual, Poster-той ижил commit) \\
 \hline
 \textbf{Код} & \textbf{Нэр} & \textbf{Хариуцсан ажил} & \textbf{Commit / файл} \\
 \hline
-B242270025 & Д.Баттөмөр & Шүүмжийн засвар (A1--A6, B1--B8, C1--C4), OPT ба Backing Store-ын засвар, 34 шинэ тест, Final Report, Manual, Poster, README, release & \texttt{58fd658}, \texttt{94adc39}, \texttt{4e0d569}, \texttt{0b2c26a}, \texttt{6b3220c} \\
+B242270025 & Д.Баттөмөр & Шүүмжийн засвар (A1--A6, B2--B8, C1--C4), OPT ба Backing Store-ын засвар, шинэ тестүүд, Final Report, Manual, Poster, README, release & \texttt{4e0d569}, \texttt{0b2c26a}, \texttt{6b3220c}, \texttt{18629cd}, \texttt{bd2-final} \\
 \hline
 B210930815 & Т.Мянхай & Manual-ын алхмуудыг програм дээр шалгах & \texttt{manual.tex} \\
 \hline
@@ -513,7 +540,7 @@ B222270825 & Д.Баярням & Дахин туршилт (Windows), регре
 \hline
 B231940157 & А.Даваацэнгэл & Шинэ UI-ийн дэлгэцийн зураг авах & \texttt{figures/} \\
 \hline
-B241940079 & Э.Дөлгөөн & Ашигласан материал, тайлангийн үсгийн алдаа шалгах & \texttt{final\_report.tex} \\
+B241940079 & Э.Дөлгөөн & Reference String-ийн parse ба алдааны мессеж (B1), \texttt{AddressTranslator}-ийн тест & \texttt{58fd658}, \texttt{94adc39} \\
 \hline
 B261940133 & А.Анар & Poster-ийн агуулга, график шалгах & \texttt{poster.html} \\
 \hline
@@ -521,7 +548,7 @@ B261940133 & А.Анар & Poster-ийн агуулга, график шалга
 \end{center}
 
 \begin{center}
-\begin{tabular}{|l|l|p{3.8cm}|p{3.2cm}|}
+\begin{tabular}{|l|l|>{\raggedright\arraybackslash}p{3.8cm}|>{\raggedright\arraybackslash}p{3.2cm}|}
 \hline
 \textbf{Commit} & \textbf{Branch} & \textbf{Агуулга} & \textbf{Шүүмж} \\
 \hline
@@ -529,6 +556,8 @@ B261940133 & А.Анар & Poster-ийн агуулга, график шалга
 \texttt{4e0d569} & \texttt{bd2} & Код, тест, README, examples & A1--A6, B2--B8, C1--C4 \\
 \texttt{0b2c26a} & \texttt{bd2} & Final Report-ын хэсэг, зураг, Manual & B8, A4 \\
 \texttt{6b3220c} & \texttt{bd2} & Poster & --- \\
+\texttt{18629cd} & \texttt{bd2} & Final Report бүрэн хувилбар & --- \\
+\texttt{d933855}--\texttt{21c383e} & \texttt{bd2-final} & README, PDF, нүүр хуудас & --- \\
 \hline
 \end{tabular}
 \end{center}

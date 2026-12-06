@@ -55,9 +55,9 @@ mvn test
 
 | Баримт | Файл |
 |---|---|
-| Final Report (БД2) | [docs/final-report/final_report.tex](docs/final-report/final_report.tex) |
+| Final Report (БД2) | [IV-2-15_Final_Report.pdf](docs/final-report/IV-2-15_Final_Report.pdf) (эх: [final_report.tex](docs/final-report/final_report.tex)) |
 | Шүүмжийн хариу ба дахин туршилт | [docs/final-report/bd2_reviewer_responses.tex](docs/final-report/bd2_reviewer_responses.tex) |
-| User / Operational Manual | [docs/manual/manual.tex](docs/manual/manual.tex) |
+| User / Operational Manual | [IV-2-15_Manual.pdf](docs/manual/IV-2-15_Manual.pdf) (эх: [manual.tex](docs/manual/manual.tex)) |
 | Poster | [docs/poster/IV-2-15_Poster.pdf](docs/poster/IV-2-15_Poster.pdf) |
 | Тестийн өгөгдөл | [examples/test-cases.md](examples/test-cases.md) |
 

@@ -96,7 +96,7 @@ Page Fault, Page Hit, TLB Hit, Page Fault Rate, TLB Hit Rate-ийг харьцу
 \item \textbf{Input Mode}: хуудасны дугаар эсвэл логик хаяг (0--65535, 0x hex) оруулах.
 \item \textbf{Auto Play}: алхмуудыг автоматаар тоглуулах, Pause-оор зогсоох.
 \item Page Fault Rate, TLB Hit Rate, уншсан байтын утга (Value), Victim page харагдана.
-\item Physical Memory ба Page Table-д нэг өнгөний систем, legend (1.7-г үз).
+\item Physical Memory ба Page Table-д нэг өнгөний систем, legend (1.8-ыг үз).
 \item Цонх ба frame-ийн жагсаалт scroll-той, 256 хүртэл frame харагдана.
 \item Симуляц ажиллаж байхад тохиргоо түгжигдэнэ, Reset-ээр нээгдэнэ.
 \item Number of Frames 1--256, буруу оролт бүрт тодорхой мессеж.
@@ -183,7 +183,7 @@ Value, Page Fault, Page Hit, TLB Hit, Victim Page; шинэ мөр рүү авт
 \subsection{Оролт ба тохиргоо}
 
 \subsubsection{Number of Frames}
-1-ээс 256 хүртэлх бүхэл тоо. Логик хаягийн орон зай 256 page тул 256-аас их frame утгагүй.
+1-ээс 256 хүртэлх бүхэл тоо. Логик хаягийн орон зай 256 page тул 256-гаас их frame утгагүй.
 
 \subsubsection{Algorithm}
 \begin{itemize}
@@ -215,7 +215,7 @@ Animation дуусах хүртэл Next Step түр идэвхгүй байна
 \item Auto Play-г \textbf{Pause}-оор зогсоож, дараа нь Next Step эсвэл Auto Play-ээр үргэлжлүүлж болно.
 \item Сүүлийн хандалтын дараа ``Status: Simulation Completed'' гарна.
 \item \textbf{Reset} дарж анхны байдалд оруулна.
-\item Програмыг цонхыг хааж дуусгана.
+\item Програмаас гарахдаа цонхыг хаана.
 \end{enumerate}
 
 \subsection{UI дүрслэлийн өнгө, тэмдэг, төлөв}
@@ -352,7 +352,7 @@ git checkout v1.0.0}
 \hline
 \textbf{Компонент} & \textbf{Хувилбар} \\
 \hline
-JDK & 25 (Temurin 25.0.5 дээр туршсан) \\
+JDK & 25 (Temurin 25.0.5.1 дээр туршсан) \\
 JavaFX & 25 \\
 Apache Maven & 3.9+ (3.9.9 дээр туршсан) \\
 JUnit & 5.10.2 \\
