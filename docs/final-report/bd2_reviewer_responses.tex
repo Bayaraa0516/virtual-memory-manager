@@ -1,10 +1,6 @@
 % ============================================================
-% IV-2-15 Final Report -- 4. Reviewer Responses, 5. Дахин туршилт
-% Шаардлагатай package-ууд (preamble-д):
-%   \usepackage{longtable}
-%   \usepackage{array}
-%   \usepackage{graphicx}
-% Зургууд: figures/ хавтсанд
+% IV-2-15 Final Report -- Reviewer Responses, Дахин туршилт
+% final_report.tex-ээс \input хийгдэнэ (тусад нь compile хийхгүй).
 % ============================================================
 
 \section{Reviewer Comments and Responses}
@@ -77,7 +73,7 @@ A4 & Page Table-ийн тодруулга буруу мөрөн дээр, өнг
    & Major & Зөвшөөрсөн
    & Хандсан Page-ийн мөр алхам бүрт тодорно. Physical Memory ба Page Table-д нэг өнгө:
      улбар шар = Page Fault, улаан = Page Replacement, ногоон = Page Hit (TLB miss),
-     цэнхэр = TLB Hit. UI-д legend нэмэв, Manual 1.7-д тайлбарлав.
+     цэнхэр = TLB Hit. UI-д legend нэмэв, Manual 1.8-д тайлбарлав.
      Нотолгоо: Зураг~\ref{fig:tlbhit}, \ref{fig:replacement}. \\
 \hline
 
@@ -145,8 +141,10 @@ B8 & Тайлан ба код, тайлангийн форматын зөрүү
    & Minor & Зөвшөөрсөн
    & Код: ашиглагддаггүй \texttt{MemoryVisualizer}, \texttt{style.css}, \texttt{emptyTransition},
      ажилладаггүй \texttt{else} салаа, \texttt{lookup(".table-row-cell")}-г устгав.
-     Тайлан: 8.2-ын графикийг зурж, \verb|```latex| үлдэгдлийг устгаж, 3.4.1-ийг бөглөж,
-     багцын хүснэгтийг (Main нь \texttt{mn.edu.vmm} багцад) засав. \\
+     Тайлан: Page Fault-ийн графикийг зурж (Зураг~\ref{fig:faultchart}), markdown-ын
+     үлдэгдлийг устгаж, алгоритмын харьцуулалтыг бөглөж (Хүснэгт~\ref{tab:algcompare}),
+     багцын хүснэгтийг засав: \texttt{Main} нь \texttt{mn.edu.vmm} багцад
+     (Хүснэгт~\ref{tab:packages}). \\
 \hline
 
 C1 & Auto Play, хурд, өмнөх алхам руу буцах
