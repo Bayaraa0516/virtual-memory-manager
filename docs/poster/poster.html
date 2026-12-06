@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<title>IV-2-15 Poster - Virtual Memory Manager</title>
+<style>
+  @page { size: 297mm 420mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 297mm; height: 420mm; overflow: hidden;
+    font-family: "Segoe UI", Arial, sans-serif; color: #1f2937; background: #ffffff;
+    font-size: 9.6pt; line-height: 1.38;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .header {
+    background: #0f2a4a; color: #ffffff; padding: 9mm 12mm 7mm;
+    display: grid; grid-template-columns: 1fr auto; gap: 8mm; align-items: end;
+  }
+  .school { font-size: 9pt; letter-spacing: 0.08em; text-transform: uppercase; color: #bfdbfe; }
+  h1 { margin: 2mm 0 1mm; font-size: 40pt; line-height: 1.05; letter-spacing: 0.01em; }
+  .sub { font-size: 12.5pt; color: #e0e7ff; }
+  .team { margin-top: 3.5mm; font-size: 9pt; color: #cbd5e1; }
+  .team b { color: #ffffff; font-weight: 600; }
+  .badge {
+    border: 1.5px solid #93c5fd; border-radius: 3mm; padding: 3mm 5mm; text-align: center;
+    font-size: 9pt; color: #bfdbfe;
+  }
+  .badge strong { display: block; font-size: 22pt; color: #ffffff; line-height: 1.1; }
+
+  .grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7mm;
+    padding: 7mm 12mm 0; height: calc(420mm - 52mm - 14mm);
+  }
+  .col { display: flex; flex-direction: column; gap: 5mm; min-height: 0; }
+  section { }
+  h2 {
+    margin: 0 0 2mm; font-size: 12pt; letter-spacing: 0.06em; text-transform: uppercase;
+    color: #1d4ed8; border-bottom: 2px solid #1d4ed8; padding-bottom: 1mm;
+  }
+  h3 { margin: 2.5mm 0 1mm; font-size: 10pt; color: #0f2a4a; }
+  p { margin: 0 0 1.6mm; }
+  ul { margin: 0; padding-left: 4.5mm; }
+  li { margin-bottom: 1mm; }
+  code { font-family: Consolas, monospace; font-size: 8.8pt; background: #f1f5f9; padding: 0 1mm; border-radius: 1mm; }
+
+  /* flow diagram */
+  .flow { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin-top: 2mm; }
+  .box {
+    border: 1.5px solid #94a3b8; border-radius: 2mm; padding: 1.6mm 2.5mm; background: #f8fafc;
+    font-size: 8.8pt; text-align: center;
+  }
+  .box b { color: #0f2a4a; }
+  .box.tlb { border-color: #1d4ed8; background: #eff6ff; }
+  .box.pt { border-color: #16a34a; background: #f0fdf4; }
+  .box.bs { border-color: #f97316; background: #fff7ed; }
+  .box.rep { border-color: #dc2626; background: #fef2f2; }
+  .box.pa { border-color: #0f2a4a; background: #0f2a4a; color: #fff; }
+  .box.pa b { color: #fff; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .split div { padding: 0.6mm 1mm; }
+  .split div + div { border-left: 1.5px dashed #94a3b8; }
+  .arrow { text-align: center; color: #64748b; font-size: 8pt; line-height: 1; padding: 0.9mm 0; }
+  .params {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm; margin-top: 2.5mm; font-size: 8.8pt;
+  }
+  .params div { background: #f1f5f9; border-radius: 1.5mm; padding: 1.2mm 2mm; }
+  .params b { color: #0f2a4a; }
+
+  /* legend */
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm 3mm; margin-top: 2mm; font-size: 8.6pt; }
+  .sw { display: inline-block; width: 4mm; height: 4mm; border-radius: 1mm; vertical-align: -0.8mm; margin-right: 1.5mm; border: 1.5px solid; }
+
+  figure { margin: 0; }
+  figure img { width: 100%; display: block; border: 1px solid #cbd5e1; border-radius: 1.5mm; }
+  figcaption { font-size: 8.3pt; color: #475569; margin-top: 1mm; line-height: 1.3; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; }
+  .stat { background: #eff6ff; border-radius: 2mm; padding: 2mm 3mm; }
+  .stat strong { display: block; font-size: 21pt; color: #1d4ed8; line-height: 1.1; }
+  .stat span { font-size: 8.4pt; color: #334155; }
+
+  .chart img { width: 100%; display: block; }
+  table.res { width: 100%; border-collapse: collapse; font-size: 8.6pt; margin-top: 1mm; }
+  table.res th, table.res td { border-bottom: 1px solid #e2e8f0; padding: 0.8mm 1.5mm; text-align: center; }
+  table.res th { color: #0f2a4a; font-weight: 600; }
+  .note { font-size: 8.4pt; color: #475569; margin-top: 1.2mm; }
+
+  .qr { display: grid; grid-template-columns: 34mm 1fr; gap: 4mm; align-items: center; }
+  .qr img { width: 34mm; height: 34mm; display: block; }
+  .url { font-family: Consolas, monospace; font-size: 8.6pt; word-break: break-all; color: #0f2a4a; }
+
+  .footer {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 9mm;
+    background: #0f2a4a; color: #cbd5e1; font-size: 8.4pt;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12mm;
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div>
+    <div class="school">ШУТИС · Мэдээлэл, Холбооны Технологийн Сургууль</div>
+    <h1>VIRTUAL MEMORY MANAGER</h1>
+    <div class="sub">Designing a Virtual Memory Manager · F.CSM302 Үйлдлийн систем · Бие даалт 2</div>
+    <div class="team">
+      <b>Гүйцэтгэгч:</b> Т.Мянхай /B210930815/ · Д.Баярням /B222270825/ · А.Даваацэнгэл /B231940157/ ·<br>
+      Э.Дөлгөөн /B241940079/ · Д.Баттөмөр /B242270025/ · А.Анар /B261940133/<br>
+      <b>Удирдагч:</b> Г.Ганбат /F.CS10/
+    </div>
+  </div>
+  <div class="badge">Багийн код<strong>IV-2-15</strong>2026 он</div>
+</header>
+
+<main class="grid">
+
+  <!-- COLUMN 1 -->
+  <div class="col">
+    <section>
+      <h2>Хураангуй</h2>
+      <p>16 бит логик хаягийг хуудасны дугаар ба offset болгон задалж, TLB болон Page Table-ээр
+      физик хаяг руу хөрвүүлэх, санах ойд байхгүй хуудсыг <code>BACKING_STORE.bin</code>-ээс
+      ачаалах (demand paging) үйл явцыг алхам алхмаар харуулдаг JavaFX симулятор.</p>
+      <p>FIFO, LRU, OPT хуудас солих алгоритмыг нэг өгөгдөл дээр ажиллуулж Page Fault, TLB Hit,
+      солигдсон хуудсыг (victim) харьцуулна.</p>
+    </section>
+
+    <section>
+      <h2>Системийн танилцуулга</h2>
+      <h3>Асуудал</h3>
+      <p>Физик санах ой хязгаартай тул процессын бүх хуудас зэрэг багтахгүй. Аль хуудсыг гаргах
+      шийдвэр page fault-ийн тоог, улмаар гүйцэтгэлийг тодорхойлно.</p>
+      <h3>Шийдэл: хаяг хөрвүүлэлтийн урсгал</h3>
+      <div class="flow">
+        <div class="box"><b>Логик хаяг</b> (16 бит, 0–65535)</div>
+        <div class="arrow">▼</div>
+        <div class="box split"><div><b>Page</b> = хаяг ≫ 8</div><div><b>Offset</b> = хаяг &amp; 0xFF</div></div>
+        <div class="arrow">▼</div>
+        <div class="box tlb"><b>TLB</b> (16 мөр, FIFO) — олдвол шууд Frame</div>
+        <div class="arrow">▼ TLB miss</div>
+        <div class="box pt"><b>Page Table</b> — санах ойд байвал Page Hit</div>
+        <div class="arrow">▼ Page Fault</div>
+        <div class="box bs"><b>BACKING_STORE.bin</b>-ээс 256 байт унших</div>
+        <div class="arrow">▼ сул frame байхгүй бол</div>
+        <div class="box rep"><b>FIFO / LRU / OPT</b> victim сонгож солих</div>
+        <div class="arrow">▼</div>
+        <div class="box pa"><b>Физик хаяг</b> = Frame × 256 + Offset</div>
+      </div>
+      <div class="params">
+        <div><b>Page / Frame:</b> 256 байт</div>
+        <div><b>Хуудас:</b> 256 (8 бит)</div>
+        <div><b>TLB:</b> 16 мөр</div>
+        <div><b>Frames:</b> 1–256</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>БД2 сайжруулалт</h2>
+      <p style="font-size:8.6pt">II-4-12 багийн шүүмжид тулгуурласан:</p>
+      <ul>
+        <li><b>OPT:</b> цааш хэрэглэгдэхгүй хуудсуудаас хамгийн эрт ачаалагдсаныг сонгож, үр дүн үргэлж ижил</li>
+        <li><b>Алдааны үед</b> (BACKING_STORE.bin алга) тоолуур, Page Table, TLB өөрчлөгдөхгүй</li>
+        <li><b>JavaFX 25:</b> Linux ARM64, Apple Silicon дэмжлэг</li>
+        <li>Input Mode, Auto Play, Page Fault Rate, TLB Hit Rate, Victim нэмэгдсэн</li>
+        <li>Physical Memory, Page Table, legend нэг өнгөний системтэй</li>
+        <li><b>34 шинэ тест:</b> frames 1–4, Belady, victim дараалал, TLB eviction, оролтын алдаа</li>
+      </ul>
+    </section>
+
+  </div>
+
+  <!-- COLUMN 2 -->
+  <div class="col">
+    <section>
+      <h2>Туршилт ба дүрслэл</h2>
+      <ul>
+        <li><b>Оролт:</b> frame-ийн тоо, алгоритм, Input Mode (хуудасны дугаар эсвэл 0–65535 / 0x hex хаяг)</li>
+        <li><b>Удирдлага:</b> Start, Next Step, Auto Play / Pause, Reset; ажиллаж байхад тохиргоо түгжигдэнэ</li>
+        <li><b>Address Translation:</b> Page, Offset, Frame, Physical Address, уншсан байт, Victim</li>
+        <li><b>Алгоритмын төлөв:</b> FIFO дараалал, LRU дараалал, OPT-ийн дараагийн хэрэглээ, TLB-ийн агуулга</li>
+      </ul>
+      <div class="legend">
+        <div><span class="sw" style="background:#fed7aa;border-color:#f97316"></span>Page Fault (сул frame)</div>
+        <div><span class="sw" style="background:#fecaca;border-color:#dc2626"></span>Page Replacement</div>
+        <div><span class="sw" style="background:#bbf7d0;border-color:#16a34a"></span>Page Hit (TLB miss)</div>
+        <div><span class="sw" style="background:#93c5fd;border-color:#1d4ed8"></span>TLB Hit</div>
+      </div>
+    </section>
+
+    <figure>
+      <img src="../final-report/figures/fig_fifo_step5_tlbhit.png" alt="FIFO step 5 TLB hit">
+      <figcaption><b>Зураг 1.</b> FIFO, 4 frame, 5-р хандалт: Page 1 TLB-ээс олдсон (цэнхэр).
+      Доор Page Table ба History, баруун талд хаяг хөрвүүлэлт.</figcaption>
+    </figure>
+
+    <section>
+      <h2>Үр дүн</h2>
+      <div class="stats">
+        <div class="stat"><strong>46 / 46</strong><span>автомат тест тэнцсэн (4 класс)</span></div>
+        <div class="stat"><strong>12 / 12</strong><span>OPT ажиллуулалт зөв, ижил victim [4, 1] гаргасан (өмнө 6/12)</span></div>
+        <div class="stat"><strong>18</strong><span>шүүмж: 15 зөвшөөрсөн, 2 хэсэгчлэн, 1 үндэслэлтэй татгалзсан</span></div>
+        <div class="stat"><strong>0</strong><span>BACKING_STORE.bin алга үед өөрчлөгдсөн тоолуур (өмнө 3 оролдлогод 3)</span></div>
+      </div>
+    </section>
+
+    <figure>
+      <img src="../final-report/figures/fig_address_mode.png" alt="Logical address mode">
+      <figcaption><b>Зураг 2.</b> Логик хаягийн горим: хаяг бүрийг Page, Offset болгон задалж,
+      BACKING_STORE.bin-ээс бодит байтыг уншина.</figcaption>
+    </figure>
+
+    <section>
+      <h2>Технологи</h2>
+      <p>Java 25 · JavaFX 25 · Maven 3.9 · JUnit 5.10. Windows, Linux (x86_64, ARM64), macOS
+      дээр <code>mvn javafx:run</code> командаар ажиллана.</p>
+    </section>
+  </div>
+
+  <!-- COLUMN 3 -->
+  <div class="col">
+    <section class="chart">
+      <h2>Алгоритмын харьцуулалт</h2>
+      <p style="font-size:8.6pt">Reference string: <code>1,2,3,4,1,2,5,1,2,3,4,5</code></p>
+      <img src="chart_faults.svg" alt="Page faults by frames">
+      <table class="res">
+        <tr><th>Frames</th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+        <tr><td>FIFO</td><td>12</td><td>12</td><td>9</td><td>10</td></tr>
+        <tr><td>LRU</td><td>12</td><td>12</td><td>10</td><td>8</td></tr>
+        <tr><td>OPT</td><td>12</td><td>9</td><td>7</td><td>6</td></tr>
+      </table>
+      <div class="note">FIFO-д 3 → 4 frame болоход fault 9 → 10 болж өссөн нь Belady's anomaly.</div>
+    </section>
+
+    <figure>
+      <img src="../final-report/figures/fig_fifo_step7_replacement.png" alt="FIFO replacement">
+      <figcaption><b>Зураг 3.</b> FIFO, 7-р хандалт: хамгийн эрт орсон Page 1 солигдож Page 5 орсон (улаан).</figcaption>
+    </figure>
+
+
+    <figure>
+      <img src="../final-report/figures/fig_opt_done.png" alt="OPT result">
+      <figcaption><b>Зураг 4.</b> OPT, 4 frame: 6 fault, 6 hit, victim дараалал 4, 1.
+      Ирээдүйд хамгийн хол хэрэглэгдэх хуудас солигдоно.</figcaption>
+    </figure>
+
+    <section>
+      <h2>Дүгнэлт</h2>
+      <p>Симулятор нь хаяг хөрвүүлэлт, TLB, demand paging, хуудас солих алгоритмын ялгааг нэг
+      дэлгэцэнд харуулна. 4 frame үед OPT 6, LRU 8, FIFO 10 fault гаргасан. II-4-12 багийн
+      шүүмжээр OPT-ийн тогтвортой байдал, алдааны үеийн тоолуур, JavaFX 25 зэргийг засаж, 34 шинэ
+      тестээр баталгаажуулсан.</p>
+    </section>
+
+    <section>
+      <h2>GitHub</h2>
+      <div class="qr">
+        <img src="qr_repo.svg" alt="QR code to the repository">
+        <div>
+          <div>Эх код, README, тест, Final Report, Manual</div>
+          <div class="url">github.com/Bayaraa0516/<br>virtual-memory-manager</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <span>F.CSM302 Үйлдлийн систем · Бие даалт 2 · IV-2-15</span>
+  <span>Бүх зураг ажиллаж буй програмын бодит цонхноос авсан</span>
+</footer>
+
+</body>
+</html>

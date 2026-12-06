@@ -1,9 +1,7 @@
-
 package mn.edu.vmm.core;
 
 import mn.edu.vmm.model.PhysicalMemory;
 import mn.edu.vmm.algorithm.PageReplacementAlgorithm;
-import mn.edu.vmm.model.Frame;
 import mn.edu.vmm.model.Page;
 import mn.edu.vmm.model.PageTable;
 import mn.edu.vmm.model.SimulationResult;
@@ -23,6 +21,7 @@ public class VirtualMemorySimulator {
 
     private int pageFaultCount;
     private int pageHitCount;
+    private int tlbHitCount;
     private int totalReferences;
 
     private List<Integer> referenceString;
@@ -55,6 +54,7 @@ public class VirtualMemorySimulator {
 
         pageFaultCount = 0;
         pageHitCount = 0;
+        tlbHitCount = 0;
         totalReferences = 0;
     }
 
@@ -79,7 +79,8 @@ public class VirtualMemorySimulator {
                         logicalAddress
                 );
 
-        totalReferences++;
+        // Энэ хандалтын reference string дахь байрлал
+        int currentIndex = totalReferences;
 
         Integer frameNumber =
                 tlb.lookup(pageNumber);
@@ -88,13 +89,9 @@ public class VirtualMemorySimulator {
                 frameNumber != null;
 
         boolean pageFault = false;
-        boolean pageHit = false;
 
-        // Page Replacement information
         int victimPageNumber = -1;
         int victimFrameNumber = -1;
-
-        boolean pageReplacement = false;
 
         // =====================================
         // TLB MISS
@@ -115,9 +112,6 @@ public class VirtualMemorySimulator {
 
                 pageFault = true;
 
-                pageFaultCount++;
-
-                // Handle Page Fault and Replacement
                 int[] replacementInfo = {
                         -1, -1
                 };
@@ -125,52 +119,43 @@ public class VirtualMemorySimulator {
                 frameNumber =
                         handlePageFault(
                                 pageNumber,
+                                currentIndex,
                                 replacementInfo
                         );
 
-                // Victim information
                 victimPageNumber =
                         replacementInfo[0];
 
                 victimFrameNumber =
                         replacementInfo[1];
-
-                // Did actual replacement occur?
-                pageReplacement =
-                        victimPageNumber != -1;
             }
 
             // =================================
-            // PAGE HIT
+            // PAGE HIT (TLB MISS)
             // =================================
 
             else {
 
-                pageHit = true;
-
-                pageHitCount++;
-
-                // Add mapping to TLB
                 tlb.addEntry(
                         pageNumber,
                         frameNumber
                 );
             }
-
         }
 
-        // =====================================
-        // TLB HIT = PAGE HIT
-        // =====================================
+        // Хандалт амжилттай болсны дараа л тоолуурыг нэмнэ
+        totalReferences++;
 
-        else {
-
-            pageHit = true;
-
+        if (pageFault) {
+            pageFaultCount++;
+        } else {
             pageHitCount++;
         }
 
-        // Update algorithm access order
+        if (tlbHit) {
+            tlbHitCount++;
+        }
+
         algorithm.pageAccessed(
                 pageNumber
         );
@@ -185,16 +170,11 @@ public class VirtualMemorySimulator {
                         offset
                 );
 
-        // Read actual byte from physical memory
         byte value =
                 physicalMemory.readByte(
                         frameNumber,
                         offset
                 );
-
-        // =====================================
-        // RETURN SIMULATION RESULT
-        // =====================================
 
         return new SimulationResult(
                 logicalAddress,
@@ -204,11 +184,11 @@ public class VirtualMemorySimulator {
                 physicalAddress,
                 value,
                 pageFault,
-                pageHit,
+                !pageFault,
                 tlbHit,
                 victimPageNumber,
                 victimFrameNumber,
-                pageReplacement
+                victimPageNumber != -1
         );
     }
 
@@ -218,7 +198,15 @@ public class VirtualMemorySimulator {
 
     private int handlePageFault(
             int pageNumber,
+            int currentIndex,
             int[] replacementInfo) throws IOException {
+
+        // Эхлээд Backing Store-оос уншина.
+        // Уншиж чадахгүй бол санах ойн төлөв өөрчлөгдөхгүй.
+        byte[] pageData =
+                backingStore.readPage(
+                        pageNumber
+                );
 
         int frameNumber =
                 physicalMemory.findFreeFrame();
@@ -235,48 +223,40 @@ public class VirtualMemorySimulator {
                                     .keySet()
                     );
 
-            // Algorithm chooses victim Page
             int victimPage =
                     algorithm.selectVictimPage(
                             loadedPages,
                             referenceString,
-                            totalReferences - 1
+                            currentIndex
                     );
 
-            // Find victim Frame
             int victimFrame =
                     pageTable.getFrameNumber(
                             victimPage
                     );
 
-            // Save victim information
             replacementInfo[0] =
                     victimPage;
 
             replacementInfo[1] =
                     victimFrame;
 
-            // Remove old Page from Page Table
             pageTable.removePage(
                     victimPage
             );
 
-            // Invalidate old TLB mapping
             tlb.invalidate(
                     victimPage
             );
 
-            // Update replacement algorithm state
             algorithm.pageRemoved(
                     victimPage
             );
 
-            // Remove old Page from Physical Memory
             physicalMemory.removePage(
                     victimFrame
             );
 
-            // Reuse victim Frame
             frameNumber =
                     victimFrame;
         }
@@ -285,35 +265,22 @@ public class VirtualMemorySimulator {
         // LOAD NEW PAGE
         // =====================================
 
-        // Read Page from Backing Store
-        byte[] pageData =
-                backingStore.readPage(
-                        pageNumber
-                );
-
-        Page page =
-                new Page(pageNumber);
-
-        // Load Page into Physical Memory
         physicalMemory.loadPage(
                 frameNumber,
-                page,
+                new Page(pageNumber),
                 pageData
         );
 
-        // Update Page Table
         pageTable.mapPage(
                 pageNumber,
                 frameNumber
         );
 
-        // Update TLB
         tlb.addEntry(
                 pageNumber,
                 frameNumber
         );
 
-        // Update FIFO / LRU state
         algorithm.pageLoaded(
                 pageNumber
         );
@@ -352,6 +319,8 @@ public class VirtualMemorySimulator {
 
         pageHitCount = 0;
 
+        tlbHitCount = 0;
+
         totalReferences = 0;
     }
 
@@ -381,8 +350,22 @@ public class VirtualMemorySimulator {
                 / totalReferences;
     }
 
+    public int getTlbHitCount() {
+        return tlbHitCount;
+    }
+
     public double getTlbHitRate() {
-        return tlb.getHitRate();
+
+        if (totalReferences == 0) {
+            return 0.0;
+        }
+
+        return (double) tlbHitCount
+                / totalReferences;
+    }
+
+    public List<Integer> getReferenceString() {
+        return List.copyOf(referenceString);
     }
 
     // =========================================

@@ -19,7 +19,8 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
-        <javafx.version>21.0.6</javafx.version>
+        <!-- 25: linux, linux-aarch64, mac, mac-aarch64, win jar-тай -->
+        <javafx.version>25</javafx.version>
         <junit.version>5.10.2</junit.version>
     </properties>
 
@@ -50,9 +51,6 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
-                <configuration>
-                    <release>25</release>
-                </configuration>
             </plugin>
 
             <!-- JavaFX application launcher -->

@@ -1,8 +1,10 @@
 
 package mn.edu.vmm.model;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeMap;
 
 public class PageTable {
 
@@ -36,8 +38,11 @@ public class PageTable {
         return pageToFrame.size();
     }
 
+    // Page дугаараар эрэмбэлсэн тогтмол дараалалтай хуулбар
     public Map<Integer, Integer> getMappings() {
-        return Map.copyOf(pageToFrame);
+        return Collections.unmodifiableMap(
+                new TreeMap<>(pageToFrame)
+        );
     }
 
     @Override

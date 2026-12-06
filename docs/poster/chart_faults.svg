@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 300" font-family="Segoe UI, Arial, sans-serif">
+<rect x="44" y="10" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="61" y="20.5" font-size="13" fill="#1f2937">FIFO</text>
+<rect x="116" y="10" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="133" y="20.5" font-size="13" fill="#1f2937">LRU</text>
+<rect x="188" y="10" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="205" y="20.5" font-size="13" fill="#1f2937">OPT</text>
+<line x1="44" x2="508" y1="256.0" y2="256.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="36" y="260.0" font-size="12" fill="#6b7280" text-anchor="end">0</text>
+<line x1="44" x2="508" y1="202.0" y2="202.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="36" y="206.0" font-size="12" fill="#6b7280" text-anchor="end">3</text>
+<line x1="44" x2="508" y1="148.0" y2="148.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="36" y="152.0" font-size="12" fill="#6b7280" text-anchor="end">6</text>
+<line x1="44" x2="508" y1="94.0" y2="94.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="36" y="98.0" font-size="12" fill="#6b7280" text-anchor="end">9</text>
+<line x1="44" x2="508" y1="40.0" y2="40.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="36" y="44.0" font-size="12" fill="#6b7280" text-anchor="end">12</text>
+<path d="M61.0,256.0 V44.0 Q61.0,40.0 65.0,40.0 H83.0 Q87.0,40.0 87.0,44.0 V256.0 Z" fill="#257de0"/>
+<path d="M89.0,256.0 V44.0 Q89.0,40.0 93.0,40.0 H111.0 Q115.0,40.0 115.0,44.0 V256.0 Z" fill="#f47230"/>
+<path d="M117.0,256.0 V44.0 Q117.0,40.0 121.0,40.0 H139.0 Q143.0,40.0 143.0,44.0 V256.0 Z" fill="#00b894"/>
+<text x="102.0" y="276" font-size="13" fill="#1f2937" text-anchor="middle">1</text>
+<path d="M177.0,256.0 V44.0 Q177.0,40.0 181.0,40.0 H199.0 Q203.0,40.0 203.0,44.0 V256.0 Z" fill="#257de0"/>
+<path d="M205.0,256.0 V44.0 Q205.0,40.0 209.0,40.0 H227.0 Q231.0,40.0 231.0,44.0 V256.0 Z" fill="#f47230"/>
+<path d="M233.0,256.0 V98.0 Q233.0,94.0 237.0,94.0 H255.0 Q259.0,94.0 259.0,98.0 V256.0 Z" fill="#00b894"/>
+<text x="218.0" y="276" font-size="13" fill="#1f2937" text-anchor="middle">2</text>
+<path d="M293.0,256.0 V98.0 Q293.0,94.0 297.0,94.0 H315.0 Q319.0,94.0 319.0,98.0 V256.0 Z" fill="#257de0"/>
+<text x="306.0" y="88.0" font-size="13" font-weight="600" fill="#1f2937" text-anchor="middle">9</text>
+<path d="M321.0,256.0 V80.0 Q321.0,76.0 325.0,76.0 H343.0 Q347.0,76.0 347.0,80.0 V256.0 Z" fill="#f47230"/>
+<path d="M349.0,256.0 V134.0 Q349.0,130.0 353.0,130.0 H371.0 Q375.0,130.0 375.0,134.0 V256.0 Z" fill="#00b894"/>
+<text x="334.0" y="276" font-size="13" fill="#1f2937" text-anchor="middle">3</text>
+<path d="M409.0,256.0 V80.0 Q409.0,76.0 413.0,76.0 H431.0 Q435.0,76.0 435.0,80.0 V256.0 Z" fill="#257de0"/>
+<text x="422.0" y="70.0" font-size="13" font-weight="600" fill="#1f2937" text-anchor="middle">10</text>
+<path d="M437.0,256.0 V116.0 Q437.0,112.0 441.0,112.0 H459.0 Q463.0,112.0 463.0,116.0 V256.0 Z" fill="#f47230"/>
+<text x="450.0" y="106.0" font-size="13" font-weight="600" fill="#1f2937" text-anchor="middle">8</text>
+<path d="M465.0,256.0 V152.0 Q465.0,148.0 469.0,148.0 H487.0 Q491.0,148.0 491.0,152.0 V256.0 Z" fill="#00b894"/>
+<text x="478.0" y="142.0" font-size="13" font-weight="600" fill="#1f2937" text-anchor="middle">6</text>
+<text x="450.0" y="276" font-size="13" fill="#1f2937" text-anchor="middle">4</text>
+<line x1="44" x2="508" y1="256.0" y2="256.0" stroke="#9ca3af" stroke-width="1"/>
+<text x="276.0" y="294" font-size="12" fill="#6b7280" text-anchor="middle">Number of Frames</text>
+<text x="12" y="148.0" font-size="12" fill="#6b7280" text-anchor="middle" transform="rotate(-90 12 148.0)">Page Faults</text>
+</svg>
