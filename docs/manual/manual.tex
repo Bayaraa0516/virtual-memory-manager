@@ -1,7 +1,22 @@
 \documentclass[12pt,a4paper]{article}
-\usepackage[utf8]{inputenc}
-\usepackage[T2A]{fontenc}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{cmunrm.otf}[BoldFont=cmunbx.otf, ItalicFont=cmunti.otf, BoldItalicFont=cmunbi.otf]
+  \setsansfont{cmunss.otf}[BoldFont=cmunsx.otf, ItalicFont=cmunsi.otf]
+  \setmonofont{cmuntt.otf}[BoldFont=cmuntb.otf, ItalicFont=cmunit.otf]
+\else
+  \usepackage[utf8]{inputenc}
+  \usepackage[T2A]{fontenc}
+\fi
 \usepackage[english,russian]{babel}
+\usepackage{float}
+\addto\captionsrussian{%
+  \renewcommand{\contentsname}{Агуулга}%
+  \renewcommand{\figurename}{Зураг}%
+  \renewcommand{\tablename}{Хүснэгт}%
+  \renewcommand{\appendixname}{Хавсралт}%
+}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{graphicx}
 \usepackage{longtable}
@@ -11,12 +26,15 @@
 
 \graphicspath{{figures/}{../final-report/figures/}}
 
+\setlength{\headheight}{15pt}
 \pagestyle{fancy}
 \fancyhf{}
 \rhead{\small F.CSM302 ҮЙЛДЛИЙН СИСТЕМ $\bullet$ БИЕ ДААЛТ 2}
 \cfoot{\thepage}
 
 \newcommand{\cmd}[1]{\par\smallskip\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\ttfamily #1}}\par\smallskip}
+
+\emergencystretch=3em
 
 \begin{document}
 
@@ -25,26 +43,28 @@
 % ------------------------------------------------------------
 \begin{titlepage}
 \centering
-{\large\textbf{Шинжлэх Ухаан Технологийн Их Сургууль}}\\[2pt]
-Мэдээлэл, Холбооны Технологийн Сургууль\\[1.5cm]
-% \includegraphics[width=2.5cm]{logo.png}\\[1.5cm]
-{\Huge ПРОГРАММЫН ЗААВАР}\\[0.5cm]
-{\large\textbf{Үйлдлийн систем (F.CSM302)}}\\
-2026--2027 оны хичээлийн жилийн намар\\[0.3cm]
-\textbf{Final хувилбар (БД2)}\\[2cm]
-\begin{tabular}{p{4.5cm}l}
-\textit{Сэдвийн нэр:} & Designing a Virtual Memory Manager \\[4pt]
-\textit{Багийн дугаар:} & IV-2-15 \\[4pt]
-\textit{Лекцийн багш:} & Г.Ганбат /F.CS10/ \\[4pt]
-\textit{Гүйцэтгэсэн оюутан:} & Т.Мянхай /B210930815/ \\
- & Д.Баярням /B222270825/ \\
- & А.Даваацэнгэл /B231940157/ \\
- & Э.Дөлгөөн /B241940079/ \\
- & Д.Баттөмөр /B242270025/ \\
- & А.Анар /B261940133/ \\
-\end{tabular}
+\vspace*{-0.6cm}
+{\large\textbf{Шинжлэх Ухаан Технологийн Их Сургууль}}\\[6pt]
+Мэдээлэл, Холбооны Технологийн Сургууль\\[0.5cm]
+\includegraphics[width=1.65cm]{logo_must.png}\\[1.6cm]
+{\Huge ПРОГРАММЫН ЗААВАР}\\[0.4cm]
+{\textbf{Үйлдлийн систем (F.CSM302)}}\\[6pt]
+{\textbf{2026-2027 оны хичээлийн жилийн намар}}\\[6pt]
+{\textbf{Бие даалт №2 (Final хувилбар)}}\\[1.8cm]
+{\raggedright
+\begin{tabular}{@{}p{5.0cm}l}
+\textit{Сэдвийн нэр:} & Designing a Virtual Memory Manager \\[10pt]
+\textit{Багийн дугаар:} & IV-2-15 \\[10pt]
+\textit{Лекцийн багш:} & Г.Ганбат /F.CS10/ \\[10pt]
+\textit{Гүйцэтгэсэн оюутан:} & Д.Баттөмөр /B242270025/ \\[10pt]
+ & Т.Мянхай /B210930815/ \\[10pt]
+ & Д.Баярням /B222270825/ \\[10pt]
+ & А.Даваацэнгэл /B231940157/ \\[10pt]
+ & Э.Дөлгөөн /B241940079/ \\[10pt]
+ & А.Анар /B261940133/ \\[10pt]
+\end{tabular}\par}
 \vfill
-Улаанбаатар хот\\
+Улаанбаатар хот\\[6pt]
 2026 он
 \end{titlepage}
 
@@ -60,7 +80,7 @@
 Virtual Memory Manager нь үйлдлийн системийн виртуал санах ойн удирдлагыг
 интерактив байдлаар судлах, турших симуляцын програм юм. Програм нь логик хаягийг
 Page Number ба Offset болгон задалж, TLB болон Page Table-ээр физик хаяг руу хөрвүүлж,
-шаардлагатай хуудсыг \texttt{BACKING\_STORE.bin}-ээс ачаалах (demand paging) үйл явцыг
+шаардлагатай хуудсыг \texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin}-ээс ачаалах (demand paging) үйл явцыг
 алхам алхмаар харуулна.
 
 FIFO, LRU, Optimal (OPT) хуудас солих алгоритмыг ижил өгөгдөл дээр ажиллуулж,
@@ -94,7 +114,7 @@ Java Development Kit & JDK 25 \\
 GUI технологи & JavaFX 25 (Maven автоматаар татна) \\
 Build tool & Apache Maven 3.9 эсвэл түүнээс дээш \\
 Тестийн framework & JUnit 5.10.2 \\
-Санах ойн файл & \texttt{BACKING\_STORE.bin} (65\,536 байт = 256 page $\times$ 256 байт) \\
+Санах ойн файл & \texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin} (65\,536 байт = 256 page $\times$ 256 байт) \\
 \hline
 \end{tabular}
 \end{center}
@@ -103,14 +123,14 @@ Build tool & Apache Maven 3.9 эсвэл түүнээс дээш \\
 
 Програмыг GitHub repository-ийн final release-ээс татаж авсан эх кодоор ажиллуулна
 (2.1-ийг үз). Ажиллуулахын өмнө төслийн үндсэн хавтсанд дараах файлууд байгаа эсэхийг
-шалгана: \texttt{pom.xml}, \texttt{src/}, \texttt{BACKING\_STORE.bin}.
+шалгана: \texttt{pom.xml}, \texttt{src/}, \texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin}.
 
 Програмыг заавал төслийн \textbf{үндсэн хавтаснаас} ажиллуулна. Учир нь програм
-\texttt{BACKING\_STORE.bin} файлыг тухайн хавтсаас уншина.
+\texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin} файлыг тухайн хавтсаас уншина.
 
 \subsection{Програмын үндсэн интерфейс}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{fig_fifo_step5_tlbhit.png}
 \caption{Програмын үндсэн цонх (FIFO, 5-р хандалт, TLB hit)}
@@ -234,7 +254,7 @@ Reference String = \texttt{1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5}.
 Page 1 солигдож Page 5 орно (улаан). Үр дүн: 12 хандалт, 10 fault, 2 hit, 2 TLB hit,
 Page Fault Rate 83.33\%. Victim дараалал: 1, 2, 3, 4, 5, 1.
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{fig_fifo_step7_replacement.png}
 \caption{FIFO, 7-р хандалт: Page 1 (Frame 0) солигдож Page 5 орсон}
@@ -252,7 +272,7 @@ victim (эхний элемент)-ийг урьдчилан харж болно
 Victim дараалал: 4, 1. ``OPT next use'' мөр нь page бүрийн дараагийн хэрэглээг харуулна;
 хамгийн хол буюу ``never'' гэсэн page солигдоно.
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{fig_opt_done.png}
 \caption{OPT, 4 frame: 6 fault, 6 hit}
@@ -264,7 +284,8 @@ Number of Frames = 3, Algorithm = LRU, Input Mode = Logical Addresses,
 Reference String = \texttt{1025, 19986, 0x1A4B, 1030, 256}.
 
 \begin{center}
-\begin{tabular}{|c|c|c|c|c|c|l|}
+\small
+\begin{tabular}{|c|c|c|c|c|c|p{3.4cm}|}
 \hline
 \textbf{Алхам} & \textbf{Хаяг} & \textbf{Page} & \textbf{Offset} & \textbf{Frame} & \textbf{Physical} & \textbf{Төлөв} \\
 \hline
@@ -277,7 +298,7 @@ Reference String = \texttt{1025, 19986, 0x1A4B, 1030, 256}.
 \end{tabular}
 \end{center}
 
-Value багана нь \texttt{BACKING\_STORE.bin}-ийн тухайн логик хаяг дээрх байт
+Value багана нь \texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin}-ийн тухайн логик хаяг дээрх байт
 (жишээ нь 1025-р байт = $-7$).
 
 \subsection{Түгээмэл алдаа ба шийдэл}
@@ -289,7 +310,7 @@ Value багана нь \texttt{BACKING\_STORE.bin}-ийн тухайн логи
 \endhead
 Програм нээгдэхгүй & \texttt{java -version} = 25, \texttt{mvn -version} = 3.9+ эсэхийг шалгана. \\
 \hline
-\texttt{Backing Store error: ...} & \texttt{BACKING\_STORE.bin} төслийн үндсэн хавтсанд байгаа,
+\texttt{Backing Store error: ...} & \texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin} төслийн үндсэн хавтсанд байгаа,
 програмыг тэр хавтаснаас ажиллуулсан эсэхийг шалгана. Алдааны үед статистик өөрчлөгдөхгүй;
 файлаа буцааж тавиад Next Step дарж үргэлжлүүлнэ. \\
 \hline
@@ -327,7 +348,7 @@ git checkout v1.0.0}
 \subsection{Үйлдлийн систем ба хувилбар}
 
 \begin{center}
-\begin{tabular}{|l|l|}
+\begin{tabular}{|l|p{9cm}|}
 \hline
 \textbf{Компонент} & \textbf{Хувилбар} \\
 \hline
@@ -422,7 +443,7 @@ Error 5 & Frames = 0 эсвэл 100000 & ``Number of Frames must be between 1 an
 \hline
 Error 6 & Frames = \texttt{abc} & ``Number of Frames: 'abc' is not a whole number.'' \\
 \hline
-Error 7 & \texttt{BACKING\_STORE.bin} байхгүй & Backing Store error, статистик 0 хэвээр \\
+Error 7 & \texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin} байхгүй & Backing Store error, статистик 0 хэвээр \\
 \hline
 \end{longtable}
 
