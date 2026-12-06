@@ -1,0 +1,337 @@
+% ============================================================
+% IV-2-15 Final Report -- 4. Reviewer Responses, 5. Дахин туршилт
+% Шаардлагатай package-ууд (preamble-д):
+%   \usepackage{longtable}
+%   \usepackage{array}
+%   \usepackage{graphicx}
+% Зургууд: figures/ хавтсанд
+% ============================================================
+
+\section{Reviewer Comments and Responses}
+
+\subsection{Шүүмжийн эх сурвалж ба ангилал}
+
+Албан ёсны шүүмжийг II-4-12 баг гаргасан (\texttt{II-4-12\_Review\_IV-2-15.pdf},
+2026 оны 11-р сарын 3). Шүүмжлэгчид Ubuntu 24.04 aarch64 (UTM), Temurin JDK 25.0.5,
+Maven 3.9.9 орчинд repository-ийн \texttt{11db364} commit-ийг шалгасан. Үндсэн тест
+Manual-тай таарсан, нэмэлт 10 тестээр алгоритмын цөм зөв ажилласан бөгөөд Critical
+түвшний асуудал олдоогүй.
+
+Шүүмжийн санал бүрийг БД2 зааврын дагуу Priority болон шийдвэрээр ангилав.
+
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Priority} & \textbf{Тоо} & \textbf{Зөвшөөрсөн} & \textbf{Хэсэгчлэн} & \textbf{Зөвшөөрөөгүй} \\
+\hline
+Critical   & 0  & --- & --- & --- \\
+Major      & 6  & 6   & 0   & 0   \\
+Minor      & 8  & 8   & 0   & 0   \\
+Suggestion & 4  & 1   & 2   & 1   \\
+\hline
+\textbf{Нийт} & \textbf{18} & \textbf{15} & \textbf{2} & \textbf{1} \\
+\hline
+\end{tabular}
+\end{center}
+
+Засварыг \texttt{bd2} branch дээр хийж, \texttt{4e0d569} commit-оор бүртгэсэн
+(Pull Request \#1). B1-ийн засвар өмнөх \texttt{58fd658}, \texttt{94adc39} commit-уудад
+орсон.
+
+\subsection{Шүүмж, шийдвэр, өөрчлөлт ба нотолгоо}
+
+{\small
+\begin{longtable}{|p{0.6cm}|p{3.6cm}|p{1.5cm}|p{1.9cm}|p{6.4cm}|}
+\hline
+\textbf{№} & \textbf{Шүүмж} & \textbf{Priority} & \textbf{Шийдвэр} & \textbf{Өөрчлөлт ба нотолгоо} \\
+\hline
+\endfirsthead
+\hline
+\textbf{№} & \textbf{Шүүмж} & \textbf{Priority} & \textbf{Шийдвэр} & \textbf{Өөрчлөлт ба нотолгоо} \\
+\hline
+\endhead
+
+A1 & Manual-ийн build Linux ARM64 дээр унадаг (JavaFX 21.0.6-д \texttt{linux-aarch64} jar байхгүй)
+   & Major & Зөвшөөрсөн
+   & \texttt{pom.xml}: \texttt{javafx.version} 25 болгов. JavaFX 25-д linux, linux-aarch64,
+     mac, mac-aarch64, win jar бүгд бий. Шүүмжлэгчид \texttt{-Djavafx.version=25}-аар ARM64
+     дээр build, 12 тест, програм ажилласныг шалгасан. Commit \texttt{4e0d569}. \\
+\hline
+
+A2 & Repository-д README, docs, examples, Release/Tag дутуу, \texttt{.idea/} commit хийгдсэн
+   & Major & Зөвшөөрсөн
+   & README.md (зорилго, Quick Start, тест, бүтэц), \texttt{examples/test-cases.md}
+     (тестийн өгөгдөл ба хүлээгдсэн үр дүн), \texttt{docs/} нэмэв. \texttt{.idea/}-г
+     repository-оос хасаж \texttt{.gitignore}-д нэмэв. Final release-д \texttt{v1.0.0} tag. \\
+\hline
+
+A3 & Анхны цонхонд Simulation History харагдахгүй, frame олон үед Page Table, Statistics цонхноос гардаг
+   & Major & Зөвшөөрсөн
+   & Цонхыг 1280$\times$820 болгож бүх агуулгыг \texttt{ScrollPane}-д хийв. Frame-үүдийг
+     \texttt{FlowPane} + scroll болгов. Statistics-ийг зүүн баганад шилжүүлж, Page Table ба
+     History-г хажуу хажууд байрлуулав. Нотолгоо: Зураг~\ref{fig:frames20}
+     (Frames=20 үед бүх хэсэг харагдана). \\
+\hline
+
+A4 & Page Table-ийн тодруулга буруу мөрөн дээр, өнгөний утга зөрчилтэй, legend алга
+   & Major & Зөвшөөрсөн
+   & Хандсан Page-ийн мөр алхам бүрт тодорно. Physical Memory ба Page Table-д нэг өнгө:
+     улбар шар = Page Fault, улаан = Page Replacement, ногоон = Page Hit (TLB miss),
+     цэнхэр = TLB Hit. UI-д legend нэмэв, Manual 1.7-д тайлбарлав.
+     Нотолгоо: Зураг~\ref{fig:tlbhit}, \ref{fig:replacement}. \\
+\hline
+
+A5 & Логик хаяг оруулах боломжгүй, offset үргэлж 0, byte утга ба rate UI-д харагдахгүй
+   & Major & Зөвшөөрсөн
+   & ``Input Mode: Logical Addresses'' горим (0--65535 эсвэл 0x hex). Address Translation ба
+     History-д Value (byte), Statistics-т Page Fault Rate, TLB Hit Rate нэмэв.
+     \texttt{1025} $\rightarrow$ page 4, offset 1, byte нь \texttt{BACKING\_STORE.bin}-ийн
+     1025-р байттай таарна (\texttt{addressModeUsesOffsetAndReadsBackingStore}).
+     Нотолгоо: Зураг~\ref{fig:address}. \\
+\hline
+
+A6 & FIFO, LRU, OPT, TLB, Simulator-т автомат тест алга
+   & Major & Зөвшөөрсөн
+   & \texttt{PageReplacementTest} (16 тест: frames 1--4 $\times$ 3 алгоритм, Belady's anomaly,
+     victim дараалал, OPT тогтвортой байдал, санамсаргүй 300 тохиолдолд OPT $\le$ FIFO, LRU),
+     \texttt{VirtualMemorySimulatorTest} (9 тест). Нийт тест 12 $\rightarrow$ 46, бүгд PASS. \\
+\hline
+
+B1 & \texttt{1,a,3} оруулахад Frame count-ийн алдаа гардаг
+   & Minor & Зөвшөөрсөн
+   & Frame ба Reference String-ийг тусад нь шалгана. Мессеж:
+     ``Reference String: 'a' is not a valid number.'' (commit \texttt{58fd658}, \texttt{94adc39};
+     тест \texttt{shouldNameBadValueInErrorMessage}). \\
+\hline
+
+B2 & TLB hit-ийн дараа шууд Reset дарвал ``Simulation Completed'' гардаг
+   & Minor & Зөвшөөрсөн
+   & Нэг алхамд зөвхөн нэг animation эхэлнэ. \texttt{finishAnimation()} нь
+     симуляц reset болсон бол юу ч хийхгүй. Reset-ийн дараа ``Status: Waiting''. \\
+\hline
+
+B3 & Хандсан frame animation-ы дараа бүдэг үлддэг
+   & Minor & Зөвшөөрсөн
+   & \texttt{setAutoReverse}/\texttt{setCycleCount(2)}-ыг хасаж, 0.3 $\rightarrow$ 1.0 нэг удаа
+     fade хийдэг болгов. Frame бүрэн тодоор дуусна (Зураг~\ref{fig:tlbhit}). \\
+\hline
+
+B4 & Ажиллаж байхад тохиргоог өөрчилж болдог
+   & Minor & Зөвшөөрсөн
+   & Start дарсны дараа Frames, Algorithm, Input Mode, Reference String түгжигдэж,
+     Reset-ээр нээгдэнэ (Зураг~\ref{fig:tlbhit}-д идэвхгүй талбарууд). \\
+\hline
+
+B5 & Ижил оролтод OPT-ийн төгсгөлийн төлөв өөр гардаг (\texttt{Map.copyOf})
+   & Minor & Зөвшөөрсөн
+   & \texttt{PageTable.getMappings()} \texttt{TreeMap} буцаана. OPT-д цааш ашиглагдахгүй
+     хэд хэдэн page байвал хамгийн эрт ачаалагдсаныг сонгоно. 12 JVM-д victim үргэлж [4, 1]
+     (Хүснэгт~\ref{tab:beforeafter}). \\
+\hline
+
+B6 & Backing Store-ийн алдааны үед тоолуур өсдөг
+   & Minor & Зөвшөөрсөн
+   & Page-ийг victim гаргахаас өмнө уншина. Тоолуурууд зөвхөн амжилттай хандалтын дараа
+     нэмэгдэнэ (\texttt{missingBackingStoreDoesNotChangeCounters}). \\
+\hline
+
+B7 & Frame-ийн тоонд дээд хязгаар алга (100000-д цонх гацдаг)
+   & Minor & Зөвшөөрсөн
+   & Number of Frames 1--256 (page 256 тул түүнээс их frame утгагүй). Мессеж:
+     ``Number of Frames must be between 1 and 256.'' \\
+\hline
+
+B8 & Тайлан ба код, тайлангийн форматын зөрүү
+   & Minor & Зөвшөөрсөн
+   & Код: ашиглагддаггүй \texttt{MemoryVisualizer}, \texttt{style.css}, \texttt{emptyTransition},
+     ажилладаггүй \texttt{else} салаа, \texttt{lookup(".table-row-cell")}-г устгав.
+     Тайлан: 8.2-ын графикийг зурж, \verb|```latex| үлдэгдлийг устгаж, 3.4.1-ийг бөглөж,
+     багцын хүснэгтийг (Main нь \texttt{mn.edu.vmm} багцад) засав. \\
+\hline
+
+C1 & Auto Play, хурд, өмнөх алхам руу буцах
+   & Suggestion & Хэсэгчлэн
+   & Auto Play / Pause товч нэмэв (алхам хооронд 600 мс). Өмнөх алхам руу буцах нь
+     симуляцын бүх төлөвийн түүх хадгалах шаардлагатай тул энэ хувилбарын хамрах хүрээнд
+     оруулаагүй. Үүний оронд Simulation History-д алхам бүрийн бүрэн мэдээлэл үлдэнэ. \\
+\hline
+
+C2 & TLB-ийн агуулга, FIFO/LRU/OPT-ийн дотоод төлөв, History-д Victim багана
+   & Suggestion & Зөвшөөрсөн
+   & ``FIFO queue'', ``LRU order'', ``OPT next use'' мөр, TLB-ийн агуулга (page$\rightarrow$frame,
+     хамгийн эртнийх эхэндээ), Address Translation-д Victim, History-д Victim Page ба Value
+     багана нэмэв (Зураг~\ref{fig:replacement}, \ref{fig:opt}). \\
+\hline
+
+C3 & Гурван алгоритмыг нэг дэлгэцэнд харьцуулах, frame-ийн тоогоор fault-ийн график
+   & Suggestion & Хэсэгчлэн
+   & UI-д харьцуулах дэлгэц нэмээгүй. Харин frames 1--4 $\times$ 3 алгоритмын үр дүнг
+     автомат тестээр баталгаажуулж, энэ тайлангийн Хүснэгт~\ref{tab:frames}-д оруулав
+     (Belady's anomaly-г шууд харуулна). \\
+\hline
+
+C4 & Java хувилбарыг 21 болгох
+   & Suggestion & Зөвшөөрөөгүй
+   & A1-ийн засвараар JavaFX 25 сонгосон бөгөөд JavaFX 25 нь JDK 23 ба түүнээс дээш
+     хувилбар шаарддаг. Java 21 болговол A1-ийн ARM64 засвартай зөрчилдөнө. Manual, README,
+     тайлан бүгд JDK 25-аар нэг мөр байна. \texttt{pom.xml} дахь давхардсан
+     \texttt{<release>}-ийг хасаж, хувилбарыг ганц газар тодорхойлов. \\
+\hline
+\end{longtable}
+}
+
+\section{Дахин туршилт}
+
+\subsection{Туршилтын орчин}
+
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Үзүүлэлт} & \textbf{Утга} \\
+\hline
+Үйлдлийн систем & Windows 11 Home, x86\_64 \\
+JDK & Temurin 25.0.5.1 \\
+Build & Apache Maven 3.9.9 \\
+GUI & JavaFX 25 \\
+Тест & JUnit 5.10.2, Maven Surefire 3.2.5 \\
+Шалгасан хувилбар & commit \texttt{4e0d569} (\texttt{bd2}) \\
+\hline
+\end{tabular}
+\end{center}
+
+Засварын өмнөх утгыг хоёр эх сурвалжаас авав: (1) засварын өмнөх
+\texttt{94adc39} commit-ийн цөмийг тусад нь compile хийж ажиллуулсан хэмжилт,
+(2) UI-тай холбоотой зүйлст II-4-12 багийн шүүмжид бүртгэсэн бодит үр дүн.
+
+\subsection{Regression: үндсэн тест}
+
+Number of Frames = 4, Reference String = \texttt{1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5}.
+
+\begin{center}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Алгоритм} & \textbf{БД1 (Faults/Hits/TLB)} & \textbf{БД2 (Faults/Hits/TLB)} & \textbf{Үр дүн} \\
+\hline
+FIFO & 10 / 2 / 2 & 10 / 2 / 2 & Өөрчлөгдөөгүй \\
+LRU  & 8 / 4 / 4  & 8 / 4 / 4  & Өөрчлөгдөөгүй \\
+OPT  & 6 / 6 / 6  & 6 / 6 / 6  & Өөрчлөгдөөгүй \\
+\hline
+\end{tabular}
+\end{center}
+
+Victim дараалал: FIFO \texttt{1, 2, 3, 4, 5, 1}, LRU \texttt{3, 4, 5, 1}, OPT \texttt{4, 1}.
+Үндсэн функц засварын дараа хадгалагдсан.
+
+\subsection{Frame-ийн тоогоор өргөтгөсөн туршилт}
+
+БД1-д зөвхөн 4 frame туршсан. Шүүмжийн A6, C3-ын дагуу ижил Reference String-ийг
+1--4 frame дээр туршив. Хүлээгдсэн утгыг сурах бичгийн тодорхойлолтоор гараар бодож,
+\texttt{PageReplacementTest.faultCountsMatchTextbook}-д оруулсан.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Frames} & \textbf{FIFO faults} & \textbf{LRU faults} & \textbf{OPT faults} \\
+\hline
+1 & 12 & 12 & 12 \\
+2 & 12 & 12 & 9 \\
+3 & 9  & 10 & 7 \\
+4 & 10 & 8  & 6 \\
+\hline
+\end{tabular}
+\caption{Frame-ийн тоо ба Page Fault (12 хандалт)}
+\label{tab:frames}
+\end{table}
+
+FIFO-д frame-ийн тоо 3-аас 4 болоход fault 9-өөс 10 болж өссөн нь Belady's anomaly юм.
+LRU ба OPT нь stack алгоритм тул frame нэмэгдэхэд fault хэзээ ч өсөхгүй. Бүх
+тохиолдолд OPT хамгийн бага fault-тай.
+
+\subsection{Засварын өмнөх ба дараах үр дүн}
+
+\begin{longtable}{|p{3.6cm}|p{4.2cm}|p{4.2cm}|p{2.2cm}|}
+\caption{Засварын өмнөх ба дараах туршилт}\label{tab:beforeafter}\\
+\hline
+\textbf{Тест} & \textbf{Засварын өмнө} & \textbf{Засварын дараа} & \textbf{Дүгнэлт} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Тест} & \textbf{Засварын өмнө} & \textbf{Засварын дараа} & \textbf{Дүгнэлт} \\
+\hline
+\endhead
+Автомат тест (\texttt{mvn test}) & 12 тест, 2 класс & 46 тест, 4 класс, 0 failure & Шийдэгдсэн (A6) \\
+\hline
+OPT, frames=4, 12 тусдаа JVM & Victim 3 янз: [4,1] 6 удаа, [4,3] 4 удаа, [4,2] 2 удаа; Page Table-ийн дараалал 7 янз
+  & 12 удаа бүгд victim [4,1], Page Table [2,3,4,5] & Шийдэгдсэн (B5) \\
+\hline
+\texttt{BACKING\_STORE.bin} байхгүй, 3 хандалт & Memory Accesses 3, Page Faults 3 & Memory Accesses 0, Page Faults 0, алдааны мессеж & Шийдэгдсэн (B6) \\
+\hline
+Reference String \texttt{1,a,3} & ``Frame count must be a valid integer.'' & ``Reference String: 'a' is not a valid number.'' & Шийдэгдсэн (B1) \\
+\hline
+Frames = 100000 & Цонх 5 минутаас дээш гацсан (шүүмж N10) & ``Number of Frames must be between 1 and 256.'' & Шийдэгдсэн (B7) \\
+\hline
+Frames = 0 / \texttt{abc} & Алдааны мессеж & ``Number of Frames must be between 1 and 256.'' / ``Number of Frames: 'abc' is not a whole number.'' & Хадгалагдсан \\
+\hline
+Хоосон Reference String & ``Reference String cannot be empty.'' & ``Reference String cannot be empty.'' & Хадгалагдсан \\
+\hline
+Логик хаяг \texttt{1025} & ``Page numbers must be between 0 and 255.'' (шүүмж N9) & Page 4, Offset 1, Physical Address 1, Value $-7$ & Шийдэгдсэн (A5) \\
+\hline
+Frames=20, \texttt{0..16, 0} & Statistics, Page Table, History цонхноос гарсан (шүүмж A3) & Бүх хэсэг харагдана; 18 хандалт, 17 fault, 1 page hit, 0 TLB hit & Шийдэгдсэн (A3) \\
+\hline
+FIFO, 5-р хандалт (Page 1, TLB hit) & Page Table-д өмнөх Page 4 ногоон хэвээр, frame бүдэг (шүүмж A4, B3) & Page 1-ийн мөр цэнхэр, frame тод цэнхэр & Шийдэгдсэн (A4, B3) \\
+\hline
+Ажиллаж байхад Algorithm=OPT, Frames=2 болгох & UI-д OPT, 2 харагдаж FIFO, 4-өөр үргэлжилсэн (шүүмж B4) & Талбарууд түгжигдсэн, өөрчлөх боломжгүй & Шийдэгдсэн (B4) \\
+\hline
+Linux ARM64 build & \texttt{BUILD FAILURE} (шүүмж A1) & JavaFX 25-д \texttt{linux-aarch64} jar бий; шүүмжлэгчид шалгаж амжилттай. Бид ARM64 дээр давтан шалгаагүй & Шийдэгдсэн (A1) \\
+\hline
+\end{longtable}
+
+\subsection{Шинэ UI-ийн дүрслэл}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_fifo_step5_tlbhit.png}
+\caption{FIFO, 5-р хандалт: Page 1 TLB hit. Page Table-д одоо хандсан мөр цэнхэр,
+legend, FIFO queue ба TLB-ийн агуулга харагдана, тохиргооны талбар түгжигдсэн}
+\label{fig:tlbhit}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_fifo_step7_replacement.png}
+\caption{FIFO, 7-р хандалт: Page 5 ачаалахад Page 1 (Frame 0) солигдов.
+Address Translation-д Victim, Page Table ба Frame 0 улаан}
+\label{fig:replacement}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_opt_done.png}
+\caption{OPT, 4 frame: 12 хандалт, 6 fault, 6 hit, 6 TLB hit; History-д Victim Page багана}
+\label{fig:opt}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_address_mode.png}
+\caption{Logical Addresses горим, LRU, 3 frame: \texttt{1025, 19986, 0x1A4B, 1030, 256}.
+Offset ба Value багана бодит утгатай}
+\label{fig:address}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_frames20.png}
+\caption{Frames=20: frame-үүд scroll-той, Statistics, Page Table, History бүгд харагдана.
+Page 0 TLB-ээс гарсан ч Page Table-ээс олдсон (page hit, TLB miss)}
+\label{fig:frames20}
+\end{figure}
+
+\subsection{Дахин туршилтын дүгнэлт}
+
+Үндсэн тестийн үр дүн засварын өмнөхтэй яг ижил хадгалагдсан тул засвар үндсэн функцэд
+сөрөг нөлөө үзүүлээгүй. Шүүмжийн Major 6, Minor 8 асуудал бүгд шийдэгдэж, тус бүрийг
+автомат тест эсвэл бодит програмын дэлгэцийн зургаар нотлов. Үлдсэн хязгаарлалт: өмнөх
+алхам руу буцах боломж байхгүй (C1), гурван алгоритмыг нэг дэлгэцэнд харьцуулах UI
+байхгүй (C3), Linux ARM64 дээрх build-ийг бид өөрсдөө давтан шалгаагүй.

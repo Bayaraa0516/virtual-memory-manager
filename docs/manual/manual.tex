@@ -1,0 +1,458 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[english,russian]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}{../final-report/figures/}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small F.CSM302 ҮЙЛДЛИЙН СИСТЕМ $\bullet$ БИЕ ДААЛТ 2}
+\cfoot{\thepage}
+
+\newcommand{\cmd}[1]{\par\smallskip\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\ttfamily #1}}\par\smallskip}
+
+\begin{document}
+
+% ------------------------------------------------------------
+% НҮҮР (БД1-ийн нүүрийг ШУТИС-ийн логотой хэвээр ашиглана)
+% ------------------------------------------------------------
+\begin{titlepage}
+\centering
+{\large\textbf{Шинжлэх Ухаан Технологийн Их Сургууль}}\\[2pt]
+Мэдээлэл, Холбооны Технологийн Сургууль\\[1.5cm]
+% \includegraphics[width=2.5cm]{logo.png}\\[1.5cm]
+{\Huge ПРОГРАММЫН ЗААВАР}\\[0.5cm]
+{\large\textbf{Үйлдлийн систем (F.CSM302)}}\\
+2026--2027 оны хичээлийн жилийн намар\\[0.3cm]
+\textbf{Final хувилбар (БД2)}\\[2cm]
+\begin{tabular}{p{4.5cm}l}
+\textit{Сэдвийн нэр:} & Designing a Virtual Memory Manager \\[4pt]
+\textit{Багийн дугаар:} & IV-2-15 \\[4pt]
+\textit{Лекцийн багш:} & Г.Ганбат /F.CS10/ \\[4pt]
+\textit{Гүйцэтгэсэн оюутан:} & Т.Мянхай /B210930815/ \\
+ & Д.Баярням /B222270825/ \\
+ & А.Даваацэнгэл /B231940157/ \\
+ & Э.Дөлгөөн /B241940079/ \\
+ & Д.Баттөмөр /B242270025/ \\
+ & А.Анар /B261940133/ \\
+\end{tabular}
+\vfill
+Улаанбаатар хот\\
+2026 он
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Хэрэглэгчийн заавар (User Manual)}
+% ============================================================
+
+\subsection{Програмын зорилго}
+
+Virtual Memory Manager нь үйлдлийн системийн виртуал санах ойн удирдлагыг
+интерактив байдлаар судлах, турших симуляцын програм юм. Програм нь логик хаягийг
+Page Number ба Offset болгон задалж, TLB болон Page Table-ээр физик хаяг руу хөрвүүлж,
+шаардлагатай хуудсыг \texttt{BACKING\_STORE.bin}-ээс ачаалах (demand paging) үйл явцыг
+алхам алхмаар харуулна.
+
+FIFO, LRU, Optimal (OPT) хуудас солих алгоритмыг ижил өгөгдөл дээр ажиллуулж,
+Page Fault, Page Hit, TLB Hit, Page Fault Rate, TLB Hit Rate-ийг харьцуулах боломжтой.
+Мөн алгоритм бүрийн дотоод төлөв (FIFO дараалал, LRU дараалал, OPT-ийн дараагийн
+хэрэглээ) болон TLB-ийн агуулга дэлгэц дээр харагдах тул ``яагаад тэр хуудас солигдсон''
+гэдгийг тайлбарлана.
+
+\subsection{БД2-оор шинээр нэмэгдсэн, өөрчлөгдсөн зүйл}
+
+\begin{itemize}
+\item JavaFX 25 болсон: Linux x86\_64/ARM64, macOS Intel/Apple Silicon, Windows дээр ажиллана.
+\item \textbf{Input Mode}: хуудасны дугаар эсвэл логик хаяг (0--65535, 0x hex) оруулах.
+\item \textbf{Auto Play}: алхмуудыг автоматаар тоглуулах, Pause-оор зогсоох.
+\item Page Fault Rate, TLB Hit Rate, уншсан байтын утга (Value), Victim page харагдана.
+\item Physical Memory ба Page Table-д нэг өнгөний систем, legend (1.7-г үз).
+\item Цонх ба frame-ийн жагсаалт scroll-той, 256 хүртэл frame харагдана.
+\item Симуляц ажиллаж байхад тохиргоо түгжигдэнэ, Reset-ээр нээгдэнэ.
+\item Number of Frames 1--256, буруу оролт бүрт тодорхой мессеж.
+\end{itemize}
+
+\subsection{Дэмжих орчин}
+
+\begin{center}
+\begin{tabular}{|l|p{9cm}|}
+\hline
+\textbf{Үзүүлэлт} & \textbf{Шаардлага} \\
+\hline
+Үйлдлийн систем & Windows 10/11, Linux (x86\_64, ARM64), macOS (Intel, Apple Silicon) \\
+Java Development Kit & JDK 25 \\
+GUI технологи & JavaFX 25 (Maven автоматаар татна) \\
+Build tool & Apache Maven 3.9 эсвэл түүнээс дээш \\
+Тестийн framework & JUnit 5.10.2 \\
+Санах ойн файл & \texttt{BACKING\_STORE.bin} (65\,536 байт = 256 page $\times$ 256 байт) \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Програмыг нээх}
+
+Програмыг GitHub repository-ийн final release-ээс татаж авсан эх кодоор ажиллуулна
+(2.1-ийг үз). Ажиллуулахын өмнө төслийн үндсэн хавтсанд дараах файлууд байгаа эсэхийг
+шалгана: \texttt{pom.xml}, \texttt{src/}, \texttt{BACKING\_STORE.bin}.
+
+Програмыг заавал төслийн \textbf{үндсэн хавтаснаас} ажиллуулна. Учир нь програм
+\texttt{BACKING\_STORE.bin} файлыг тухайн хавтсаас уншина.
+
+\subsection{Програмын үндсэн интерфейс}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig_fifo_step5_tlbhit.png}
+\caption{Програмын үндсэн цонх (FIFO, 5-р хандалт, TLB hit)}
+\end{figure}
+
+\begin{longtable}{|p{4cm}|p{10.5cm}|}
+\hline
+\textbf{Элемент} & \textbf{Үүрэг} \\
+\hline
+\endhead
+Number of Frames & Физик санах ойн frame-ийн тоо (1--256, анхны утга 4). \\
+\hline
+Algorithm & FIFO, LRU эсвэл OPT. \\
+\hline
+Input Mode & \textit{Page Numbers}: утга бүр хуудасны дугаар (0--255).
+\textit{Logical Addresses}: утга бүр 16 бит логик хаяг (0--65535 эсвэл \texttt{0x} hex). \\
+\hline
+Reference String & Хандалтын дараалал, таслалаар тусгаарлана. \\
+\hline
+Start Simulation & Оролтыг шалгаж симуляцыг эхлүүлнэ, эхний хандалтыг шууд гүйцэтгэнэ. \\
+\hline
+Next Step & Дараагийн нэг хандалтыг гүйцэтгэнэ. \\
+\hline
+Auto Play / Pause & Үлдсэн алхмуудыг автоматаар тоглуулна / түр зогсооно. \\
+\hline
+Reset & Бүх төлөв, статистик, хүснэгтийг цэвэрлэж тохиргоог дахин нээнэ. \\
+\hline
+Simulation Statistics & Status, Memory Accesses, Page Faults, Page Hits, TLB Hits,
+Page Fault Rate, TLB Hit Rate. \\
+\hline
+Physical Memory & Frame бүрт ямар page байгааг өнгөөр харуулна; дээр нь legend. \\
+\hline
+Algorithm State & FIFO: ачаалагдсан дараалал (хамгийн эртнийх эхэндээ).
+LRU: хэрэглээний дараалал (хамгийн удаан хэрэглээгүй нь эхэндээ).
+OPT: санах ойд байгаа page бүр дараа нь аль алхамд хэрэглэгдэх, эсвэл ``never''. \\
+\hline
+TLB & TLB-ийн агуулга (page$\rightarrow$frame), дүүргэлт (жишээ нь 4/16). \\
+\hline
+Address Translation & Logical Address, Page Number, Offset, Frame Number,
+Physical Address, Value (byte), Page Fault, Victim. \\
+\hline
+Page Table & Page$\rightarrow$Frame харгалзаа, page дугаараар эрэмбэлсэн; одоо хандсан мөр
+тодорно. \\
+\hline
+Simulation History & Алхам бүрийн Logical Address, Page, Offset, Frame, Physical Address,
+Value, Page Fault, Page Hit, TLB Hit, Victim Page; шинэ мөр рүү автоматаар гүйлгэнэ. \\
+\hline
+\end{longtable}
+
+\subsection{Оролт ба тохиргоо}
+
+\subsubsection{Number of Frames}
+1-ээс 256 хүртэлх бүхэл тоо. Логик хаягийн орон зай 256 page тул 256-аас их frame утгагүй.
+
+\subsubsection{Algorithm}
+\begin{itemize}
+\item \textbf{FIFO}: санах ойд хамгийн түрүүнд орсон хуудсыг солино.
+\item \textbf{LRU}: хамгийн удаан хугацаанд хэрэглэгдээгүй хуудсыг солино.
+\item \textbf{OPT}: ирээдүйд хамгийн хол хэрэглэгдэх хуудсыг солино. Цааш огт хэрэглэгдэхгүй
+хэд хэдэн хуудас байвал хамгийн эрт ачаалагдсаныг солино (үр дүн үргэлж ижил).
+\end{itemize}
+
+\subsubsection{Input Mode ба Reference String}
+Утгуудыг таслалаар тусгаарлана.
+
+\begin{itemize}
+\item \textit{Page Numbers}: \texttt{1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5}. Хуудас $p$ нь
+$p \times 256$ логик хаяг болно (offset = 0).
+\item \textit{Logical Addresses}: \texttt{1025, 19986, 0x1A4B}.
+Page = хаяг $\gg$ 8, Offset = хаяг \& 0xFF.
+\end{itemize}
+
+Симуляц ажиллаж байх үед эдгээр талбар түгжигдэнэ. Өөр тохиргоо турших бол Reset дарна.
+
+\subsection{Симуляц ажиллуулах, зогсоох, Reset хийх}
+
+\begin{enumerate}
+\item Number of Frames, Algorithm, Input Mode, Reference String-ийг тохируулна.
+\item \textbf{Start Simulation} дарна. Эхний хандалт шууд гүйцэтгэгдэнэ.
+\item \textbf{Next Step}-ээр алхам алхмаар, эсвэл \textbf{Auto Play}-ээр автоматаар үргэлжлүүлнэ.
+Animation дуусах хүртэл Next Step түр идэвхгүй байна.
+\item Auto Play-г \textbf{Pause}-оор зогсоож, дараа нь Next Step эсвэл Auto Play-ээр үргэлжлүүлж болно.
+\item Сүүлийн хандалтын дараа ``Status: Simulation Completed'' гарна.
+\item \textbf{Reset} дарж анхны байдалд оруулна.
+\item Програмыг цонхыг хааж дуусгана.
+\end{enumerate}
+
+\subsection{UI дүрслэлийн өнгө, тэмдэг, төлөв}
+
+Physical Memory-ийн frame болон Page Table-ийн мөр ижил өнгөний утгатай.
+Өнгө нь зөвхөн \textbf{одоо хандсан} frame/мөрөнд гарна.
+
+\begin{center}
+\begin{tabular}{|l|l|p{7.5cm}|}
+\hline
+\textbf{Өнгө} & \textbf{Төлөв} & \textbf{Утга} \\
+\hline
+Улбар шар & Page Fault (free frame) & Хуудас санах ойд байгаагүй, сул frame-д ачаалсан. \\
+\hline
+Улаан & Page Replacement & Хуудас санах ойд байгаагүй, сул frame байхгүй тул алгоритм
+victim сонгож солисон. Хуучин хуудас ``Removing...'' гэж гарч, шинэ хуудас орж ирнэ. \\
+\hline
+Ногоон & Page Hit (TLB miss) & Хуудас санах ойд байсан, TLB-д олдоогүй тул Page Table-ээс олсон. \\
+\hline
+Цэнхэр & TLB Hit & Хуудасны frame TLB-ээс шууд олдсон (Page Hit-ийн нэг төрөл). \\
+\hline
+Цагаан саарал & Loaded / not accessed & Энэ алхамд хандаагүй, ачаалагдсан frame. \\
+\hline
+\end{tabular}
+\end{center}
+
+Simulation History-д Page Fault = Yes бол fault, Page Hit = Yes бол hit; TLB Hit = Yes нь
+hit-ийн дотор TLB-ээс олдсоныг заана. Victim Page багана нь солигдсон хуудсыг харуулна.
+
+\subsection{Жишээ 1: FIFO алгоритм}
+
+Number of Frames = 4, Algorithm = FIFO, Input Mode = Page Numbers,
+Reference String = \texttt{1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5}.
+
+Эхний 4 хандалт улбар шар (сул frame), 5--6-р хандалт цэнхэр (TLB hit), 7-р хандалтад
+Page 1 солигдож Page 5 орно (улаан). Үр дүн: 12 хандалт, 10 fault, 2 hit, 2 TLB hit,
+Page Fault Rate 83.33\%. Victim дараалал: 1, 2, 3, 4, 5, 1.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig_fifo_step7_replacement.png}
+\caption{FIFO, 7-р хандалт: Page 1 (Frame 0) солигдож Page 5 орсон}
+\end{figure}
+
+\subsection{Жишээ 2: LRU алгоритм}
+
+Ижил тохиргоо, Algorithm = LRU. Үр дүн: 10 биш 8 fault, 4 hit, 4 TLB hit,
+Page Fault Rate 66.67\%. Victim дараалал: 3, 4, 5, 1. ``LRU order'' мөрөөс дараагийн
+victim (эхний элемент)-ийг урьдчилан харж болно.
+
+\subsection{Жишээ 3: OPT алгоритм}
+
+Ижил тохиргоо, Algorithm = OPT. Үр дүн: 6 fault, 6 hit, 6 TLB hit, Page Fault Rate 50\%.
+Victim дараалал: 4, 1. ``OPT next use'' мөр нь page бүрийн дараагийн хэрэглээг харуулна;
+хамгийн хол буюу ``never'' гэсэн page солигдоно.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig_opt_done.png}
+\caption{OPT, 4 frame: 6 fault, 6 hit}
+\end{figure}
+
+\subsection{Жишээ 4: Логик хаягийн горим}
+
+Number of Frames = 3, Algorithm = LRU, Input Mode = Logical Addresses,
+Reference String = \texttt{1025, 19986, 0x1A4B, 1030, 256}.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|l|}
+\hline
+\textbf{Алхам} & \textbf{Хаяг} & \textbf{Page} & \textbf{Offset} & \textbf{Frame} & \textbf{Physical} & \textbf{Төлөв} \\
+\hline
+1 & 1025  & 4  & 1  & 0 & 1   & Fault \\
+2 & 19986 & 78 & 18 & 1 & 274 & Fault \\
+3 & 6731 (0x1A4B) & 26 & 75 & 2 & 587 & Fault \\
+4 & 1030  & 4  & 6  & 0 & 6   & TLB hit \\
+5 & 256   & 1  & 0  & 1 & 256 & Replacement, victim 78 \\
+\hline
+\end{tabular}
+\end{center}
+
+Value багана нь \texttt{BACKING\_STORE.bin}-ийн тухайн логик хаяг дээрх байт
+(жишээ нь 1025-р байт = $-7$).
+
+\subsection{Түгээмэл алдаа ба шийдэл}
+
+\begin{longtable}{|p{5.2cm}|p{9.3cm}|}
+\hline
+\textbf{Асуудал / мессеж} & \textbf{Шийдэл} \\
+\hline
+\endhead
+Програм нээгдэхгүй & \texttt{java -version} = 25, \texttt{mvn -version} = 3.9+ эсэхийг шалгана. \\
+\hline
+\texttt{Backing Store error: ...} & \texttt{BACKING\_STORE.bin} төслийн үндсэн хавтсанд байгаа,
+програмыг тэр хавтаснаас ажиллуулсан эсэхийг шалгана. Алдааны үед статистик өөрчлөгдөхгүй;
+файлаа буцааж тавиад Next Step дарж үргэлжлүүлнэ. \\
+\hline
+\texttt{Reference String cannot be empty.} & Дор хаяж нэг утга оруулна. \\
+\hline
+\texttt{Reference String: 'a' is not a valid number.} & Зөвхөн тоо (эсвэл \texttt{0x} hex) таслалаар тусгаарлан оруулна. \\
+\hline
+\texttt{Page numbers must be between 0 and 255: '256'} & Page Numbers горимд 0--255; том утгыг
+Logical Addresses горимд оруулна. \\
+\hline
+\texttt{Reference String: '-1' must be between 0 and 65535.} & Сөрөг утга оруулахгүй. \\
+\hline
+\texttt{Number of Frames must be between 1 and 256.} & 1--256 хооронд оруулна. \\
+\hline
+\texttt{Number of Frames: 'abc' is not a whole number.} & Бүхэл тоо оруулна. \\
+\hline
+Тохиргоог өөрчилж чадахгүй байна & Симуляц ажиллаж байна. Reset дарна. \\
+\hline
+JavaFX dependency татагдахгүй & Интернет холболтыг шалгаж \texttt{mvn clean install}-ийг дахин ажиллуулна. \\
+\hline
+\end{longtable}
+
+% ============================================================
+\section{Програм ажиллуулах заавар (Operational Manual)}
+% ============================================================
+
+\subsection{Repository clone хийх}
+
+\cmd{git clone https://github.com/Bayaraa0516/virtual-memory-manager.git\\
+cd virtual-memory-manager\\
+git checkout v1.0.0}
+
+\texttt{v1.0.0} нь Final Report-д тайлагнасан хувилбар.
+
+\subsection{Үйлдлийн систем ба хувилбар}
+
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Компонент} & \textbf{Хувилбар} \\
+\hline
+JDK & 25 (Temurin 25.0.5 дээр туршсан) \\
+JavaFX & 25 \\
+Apache Maven & 3.9+ (3.9.9 дээр туршсан) \\
+JUnit & 5.10.2 \\
+Maven Compiler Plugin & 3.13.0 (release 25) \\
+JavaFX Maven Plugin & 0.0.8 \\
+Maven Surefire Plugin & 3.2.5 \\
+Туршсан OS & Windows 11 x86\_64 (баг); Ubuntu 24.04 ARM64 (шүүмжлэгч баг, JavaFX 25) \\
+\hline
+\end{tabular}
+\end{center}
+
+Хувилбар шалгах:
+\cmd{java -version\\
+mvn -version}
+
+\subsection{Dependency суулгах}
+
+Dependency-г \texttt{pom.xml}-д тодорхойлсон: \texttt{org.openjfx:javafx-controls:25},
+\texttt{org.junit.jupiter:junit-jupiter:5.10.2} (test). Maven тухайн OS ба
+architecture-д тохирох JavaFX jar-ыг өөрөө сонгож татна:
+
+\cmd{mvn clean install}
+
+Энэ команд compile хийж, бүх тестийг ажиллуулж, dependency-г татна. Эхний удаа интернет
+шаардлагатай.
+
+\subsection{Build хийх}
+\cmd{mvn clean compile}
+Амжилттай бол \texttt{BUILD SUCCESS} гарна.
+
+\subsection{Програм ажиллуулах}
+\cmd{mvn javafx:run}
+Үндсэн класс: \texttt{mn.edu.vmm.Main}. Цонх 1280$\times$820 хэмжээтэй нээгдэнэ.
+
+\subsection{Үндсэн тест ажиллуулах}
+\cmd{mvn test}
+
+Хүлээгдсэн үр дүн: \texttt{Tests run: 46, Failures: 0, Errors: 0, Skipped: 0},
+\texttt{BUILD SUCCESS}. Дэлгэрэнгүйг \texttt{target/surefire-reports/}-оос харна.
+
+\begin{center}
+\begin{tabular}{|l|c|p{7.5cm}|}
+\hline
+\textbf{Тестийн класс} & \textbf{Тест} & \textbf{Шалгах зүйл} \\
+\hline
+AddressTranslatorTest & 15 & Хаяг задлах, физик хаяг, оролт parse, алдааны мессеж \\
+PhysicalMemoryTest & 6 & Frame хуваарилалт \\
+PageReplacementTest & 16 & FIFO/LRU/OPT fault (frames 1--4), Belady, victim дараалал, OPT тогтвортой байдал, санамсаргүй 300 тохиолдол \\
+VirtualMemorySimulatorTest & 9 & TLB hit/miss, TLB eviction, Backing Store, rate, reset, алдааны үеийн тоолуур \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Үндсэн тестийн өгөгдөл}
+
+Number of Frames = 4, Reference String = \texttt{1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5}
+(12 хандалт), Page Size = 256 байт, TLB = 16 мөр. Бүх тестийн өгөгдөл repository-ийн
+\texttt{examples/test-cases.md} файлд бий.
+
+\subsection{Нэмэлт boundary ба error тест}
+
+Доорх үр дүнг БД2-т бодит програм дээр ажиллуулж баталгаажуулсан.
+
+\begin{longtable}{|p{4.2cm}|p{4.3cm}|p{6cm}|}
+\hline
+\textbf{Тест} & \textbf{Оролт} & \textbf{Бодит үр дүн} \\
+\hline
+\endhead
+Boundary 1 & Frames = 1, үндсэн string & 12 fault, 0 hit (3 алгоритм) \\
+\hline
+Boundary 2 & \texttt{5, 5, 5, 5}, Frames = 4 & 1 fault, 3 hit, 3 TLB hit \\
+\hline
+Boundary 3 & Frames = 2, үндсэн string & FIFO 12, LRU 12, OPT 9 fault \\
+\hline
+Boundary 4 (TLB дүүрэх) & Frames = 20, \texttt{0,1,...,16,0} & 18 хандалт, 17 fault, 1 page hit, 0 TLB hit \\
+\hline
+Boundary 5 & Frames = 256 & Зөвшөөрнө \\
+\hline
+Error 1 & Хоосон Reference String & ``Reference String cannot be empty.'' \\
+\hline
+Error 2 & \texttt{1,a,3} & ``Reference String: 'a' is not a valid number.'' \\
+\hline
+Error 3 & \texttt{-1,2} & ``Reference String: '-1' must be between 0 and 65535.'' \\
+\hline
+Error 4 & Page Numbers горимд \texttt{256} & ``Page numbers must be between 0 and 255: '256''' \\
+\hline
+Error 5 & Frames = 0 эсвэл 100000 & ``Number of Frames must be between 1 and 256.'' \\
+\hline
+Error 6 & Frames = \texttt{abc} & ``Number of Frames: 'abc' is not a whole number.'' \\
+\hline
+Error 7 & \texttt{BACKING\_STORE.bin} байхгүй & Backing Store error, статистик 0 хэвээр \\
+\hline
+\end{longtable}
+
+\subsection{Хүлээгдсэн үндсэн үр дүн}
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Frames} & \textbf{FIFO faults} & \textbf{LRU faults} & \textbf{OPT faults} \\
+\hline
+1 & 12 & 12 & 12 \\
+2 & 12 & 12 & 9 \\
+3 & 9 & 10 & 7 \\
+4 & 10 & 8 & 6 \\
+\hline
+\end{tabular}
+\end{center}
+
+4 frame үед: FIFO 10/2/2, LRU 8/4/4, OPT 6/6/6 (Faults/Hits/TLB Hits).
+Page Hits = 12 $-$ Page Faults. FIFO-д 3 frame (9) $\rightarrow$ 4 frame (10) нь Belady's anomaly.
+
+\subsection{Known Issues буюу мэдэгдэж буй хязгаарлалт}
+
+\begin{itemize}
+\item Програм нь виртуал санах ойн симуляц бөгөөд бодит OS-ийн kernel түвшний удирдлага биш.
+\item OPT нь ирээдүйн Reference String-ийг ашигладаг онолын алгоритм тул бодит системд шууд хэрэгжихгүй.
+\item Өмнөх алхам руу буцах боломжгүй; Simulation History-ээс өмнөх алхмуудыг харна.
+\item Гурван алгоритмыг нэг дэлгэцэнд зэрэг харьцуулах горим байхгүй; алгоритм бүрийг ээлжлэн ажиллуулна.
+\item Хаяг 16 бит, page ба frame 256 байт, TLB 16 мөр гэж тогтмол.
+\item Баг Windows 11 x86\_64 дээр туршсан; Linux ARM64-ийг шүүмжлэгч баг JavaFX 25-аар шалгасан.
+\end{itemize}
+
+\end{document}
