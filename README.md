@@ -42,12 +42,26 @@ mvn javafx:run         # програмыг нээх
 mvn test
 ```
 
+Хүлээгдсэн үр дүн: `Tests run: 46, Failures: 0, Errors: 0, Skipped: 0`.
+
 | Тестийн класс | Юуг шалгана |
 |---|---|
 | `AddressTranslatorTest` | хаяг задлах, физик хаяг, оролт parse хийх |
 | `PhysicalMemoryTest` | frame хуваарилалт |
 | `PageReplacementTest` | FIFO/LRU/OPT fault тоо (frames 1–4), Belady's anomaly, victim дараалал, OPT тогтвортой байдал |
 | `VirtualMemorySimulatorTest` | TLB hit/miss, TLB eviction, Backing Store, rate, reset, алдааны үед тоолуур |
+
+## Баримт бичиг
+
+| Баримт | Файл |
+|---|---|
+| Final Report (БД2) | [docs/final-report/final_report.tex](docs/final-report/final_report.tex) |
+| Шүүмжийн хариу ба дахин туршилт | [docs/final-report/bd2_reviewer_responses.tex](docs/final-report/bd2_reviewer_responses.tex) |
+| User / Operational Manual | [docs/manual/manual.tex](docs/manual/manual.tex) |
+| Poster | [docs/poster/IV-2-15_Poster.pdf](docs/poster/IV-2-15_Poster.pdf) |
+| Тестийн өгөгдөл | [examples/test-cases.md](examples/test-cases.md) |
+
+Эцсийн хувилбарын PDF-үүд [Releases](https://github.com/Bayaraa0516/virtual-memory-manager/releases) хэсэгт байна.
 
 ## Бүтэц
 
@@ -60,6 +74,7 @@ src/main/java/mn/edu/vmm/
   ui/                  DashboardView, MainController
 src/test/java/         JUnit 5 тестүүд
 examples/              тестийн өгөгдөл ба хүлээгдсэн үр дүн
+docs/                  Final Report, Manual, Poster
 BACKING_STORE.bin      65 536 байт (256 page × 256 байт)
 ```
 
