@@ -1,7 +1,22 @@
 \documentclass[12pt,a4paper]{article}
-\usepackage[utf8]{inputenc}
-\usepackage[T2A]{fontenc}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{Times New Roman}
+  \setsansfont{Arial}
+  \setmonofont{Consolas}
+\else
+  \usepackage[utf8]{inputenc}
+  \usepackage[T2A]{fontenc}
+\fi
 \usepackage[english,russian]{babel}
+\usepackage{float}
+\addto\captionsrussian{%
+  \renewcommand{\contentsname}{Агуулга}%
+  \renewcommand{\figurename}{Зураг}%
+  \renewcommand{\tablename}{Хүснэгт}%
+  \renewcommand{\appendixname}{Хавсралт}%
+}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{graphicx}
 \usepackage{longtable}
@@ -14,6 +29,7 @@
 \pgfplotsset{compat=1.17}
 \usepackage{hyperref}
 
+\setlength{\headheight}{15pt}
 \pagestyle{fancy}
 \fancyhf{}
 \rhead{\small F.CSM302 ҮЙЛДЛИЙН СИСТЕМ $\bullet$ БИЕ ДААЛТ 2}
@@ -32,6 +48,8 @@
 \definecolor{cfifo}{HTML}{257DE0}
 \definecolor{clru}{HTML}{F47230}
 \definecolor{copt}{HTML}{00B894}
+
+\emergencystretch=3em
 
 \begin{document}
 
@@ -69,7 +87,7 @@
 
 \textbf{Төсөл.} Виртуал санах ойн удирдлагыг загварчилсан JavaFX симулятор. 16 бит логик хаягийг
 Page Number ба Offset болгон задалж, TLB болон Page Table-ээр физик хаяг руу хөрвүүлнэ.
-Санах ойд байхгүй хуудсыг \texttt{BACKING\_STORE.bin}-ээс ачаалж (demand paging), сул frame
+Санах ойд байхгүй хуудсыг \texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin}-ээс ачаалж (demand paging), сул frame
 байхгүй үед FIFO, LRU эсвэл OPT алгоритмаар хуудас солино. Алхам бүрийг Physical Memory,
 Page Table, Address Translation, Simulation History-д дүрсэлнэ.
 
@@ -130,7 +148,7 @@ Page Fault гарч БД1-тэй яг ижил хадгалагдсан. OPT-и�
 \textbf{№} & \textbf{Шаардлага} & \textbf{Хэрэгжилт} & \textbf{БД1 $\rightarrow$ БД2} \\
 \hline
 \endhead
-1 & 16 бит хаягийг 8 бит page, 8 бит offset болгох & \texttt{AddressTranslator}: $p = (LA \gg 8)\,\&\,\mathrm{0xFF}$,
+1 & 16 бит хаягийг 8 бит page, 8 бит offset болгох & \texttt{Address\allowbreak{}Translator}: $p = (LA \gg 8)\,\&\,\mathrm{0xFF}$,
     $d = LA\,\&\,\mathrm{0xFF}$ & Хэрэгжсэн \\
 \hline
 2 & Логик хаягийг оролтоор авах & БД1: зөвхөн page дугаар. БД2: ``Logical Addresses'' горим,
@@ -141,14 +159,14 @@ Page Fault гарч БД1-тэй яг ижил хадгалагдсан. OPT-и�
 \hline
 4 & 256 мөртэй Page Table & \texttt{PageTable}. БД2: page дугаараар эрэмбэлсэн, тогтвортой (B5) & Хэрэгжсэн \\
 \hline
-5 & Demand paging, \texttt{BACKING\_STORE.bin}-ээс 256 байт унших & \texttt{BackingStore.readPage}.
+5 & Demand paging, \texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin}-ээс 256 байт унших & \texttt{Backing\allowbreak{}Store.\allowbreak{}read\allowbreak{}Page}.
     БД2: victim гаргахаас өмнө уншина (B6) & Хэрэгжсэн, засагдсан \\
 \hline
 6 & Физик хаяг ба тухайн байтын утга & $PA = (FN \ll 8)\,|\,d$. БД2: Value (byte)-ийг UI, History-д харуулна (A5)
     & Хэсэгчлэн $\rightarrow$ хэрэгжсэн \\
 \hline
 7 & Frame цөөн үед хуудас солих (FIFO, LRU, OPT) & \texttt{FIFOAlgorithm}, \texttt{LRUAlgorithm},
-    \texttt{OptimalAlgorithm}. БД2: OPT тогтвортой (B5) & Хэрэгжсэн, засагдсан \\
+    \texttt{Optimal\allowbreak{}Algorithm}. БД2: OPT тогтвортой (B5) & Хэрэгжсэн, засагдсан \\
 \hline
 8 & Page Fault Rate, TLB Hit Rate & БД1: кодод л байсан. БД2: Statistics-т харуулна (A5) & Хэсэгчлэн $\rightarrow$ хэрэгжсэн \\
 \hline
@@ -181,10 +199,10 @@ Victim-ийн харгалзааг Page Table ба TLB-ээс устгана.
 
 \subsection{Хуудас солих алгоритмууд ба харьцуулалт}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \small
-\begin{tabular}{|p{1.4cm}|p{3.6cm}|p{2.8cm}|p{2.2cm}|p{3.2cm}|}
+\begin{tabular}{|p{1.5cm}|p{3.3cm}|p{2.8cm}|p{2.4cm}|p{3.2cm}|}
 \hline
 \textbf{Алгоритм} & \textbf{Victim} & \textbf{Шаардах мэдээлэл} & \textbf{Belady's anomaly} & \textbf{Бодит хэрэглээ} \\
 \hline
@@ -210,10 +228,10 @@ OPT нь ямар ч frame-ийн тоо, ямар ч Reference String дээр 
 
 Систем нь дөрвөн давхаргатай: (1) \textbf{UI} (\texttt{DashboardView}) зөвхөн дүрсэлнэ;
 (2) \textbf{Controller} (\texttt{MainController}) оролтыг шалгаж, алхам, Auto Play, animation-ыг
-удирдана; (3) \textbf{Simulation} (\texttt{VirtualMemorySimulator}, \texttt{TLB},
-\texttt{AddressTranslator}, \texttt{BackingStore}) нь хандалтыг гүйцэтгэнэ; (4) \textbf{Model ба
+удирдана; (3) \textbf{Simulation} (\texttt{Virtual\allowbreak{}Memory\allowbreak{}Simulator}, \texttt{TLB},
+\texttt{Address\allowbreak{}Translator}, \texttt{BackingStore}) нь хандалтыг гүйцэтгэнэ; (4) \textbf{Model ба
 алгоритм} (\texttt{PageTable}, \texttt{PhysicalMemory}, FIFO/LRU/OPT). БД2-т UI-аас тооцооллын
-код бүрэн салж, Controller нь зөвхөн \texttt{SimulationResult}-ийг дүрслэлд дамжуулдаг болсон.
+код бүрэн салж, Controller нь зөвхөн \texttt{Simulation\allowbreak{}Result}-ийг дүрслэлд дамжуулдаг болсон.
 
 \subsection{Багц ба классууд}
 
@@ -230,29 +248,29 @@ OPT нь ямар ч frame-ийн тоо, ямар ч Reference String дээр 
 \endhead
 \texttt{mn.edu.vmm} & \texttt{Main} & JavaFX програмыг эхлүүлнэ. БД2: цонхыг \texttt{ScrollPane}-д, 1280$\times$820 (A3) & 39 $\rightarrow$ 44 \\
 \hline
-\texttt{algorithm} & \texttt{PageReplacementAlgorithm} & Алгоритмын нийтлэг интерфейс & 23 \\
+\texttt{algorithm} & \texttt{Page\allowbreak{}Replacement\allowbreak{}Algorithm} & Алгоритмын нийтлэг интерфейс & 23 \\
 \hline
  & \texttt{FIFOAlgorithm}, \texttt{LRUAlgorithm} & Ачаалсан / хэрэглэсэн дараалал & 66, 66 \\
 \hline
- & \texttt{OptimalAlgorithm} & БД2: ачаалсан дарааллыг хадгалж, тэнцүү үед хамгийн эрт ачаалагдсаныг сонгоно (B5) & 73 $\rightarrow$ 106 \\
+ & \texttt{Optimal\allowbreak{}Algorithm} & БД2: ачаалсан дарааллыг хадгалж, тэнцүү үед хамгийн эрт ачаалагдсаныг сонгоно (B5) & 73 $\rightarrow$ 106 \\
 \hline
-\texttt{core} & \texttt{VirtualMemorySimulator} & Хандалтын дараалал. БД2: Backing Store-оос эхэлж уншина, тоолуурыг амжилтын дараа нэмнэ, TLB hit тоолуур, rate (B6, A5) & 407 $\rightarrow$ 390 \\
+\texttt{core} & \texttt{Virtual\allowbreak{}Memory\allowbreak{}Simulator} & Хандалтын дараалал. БД2: Backing Store-оос эхэлж уншина, тоолуурыг амжилтын дараа нэмнэ, TLB hit тоолуур, rate (B6, A5) & 407 $\rightarrow$ 390 \\
 \hline
- & \texttt{AddressTranslator} & БД2: логик хаяг ба hex parse, Reference String-ийн алдааны мессеж (A5, B1) & 53 $\rightarrow$ 130 \\
+ & \texttt{Address\allowbreak{}Translator} & БД2: логик хаяг ба hex parse, Reference String-ийн алдааны мессеж (A5, B1) & 53 $\rightarrow$ 130 \\
 \hline
  & \texttt{TLB} & БД2: агуулгыг дарааллаар нь буцаана, \texttt{getCapacity()} (C2) & 87 $\rightarrow$ 95 \\
 \hline
- & \texttt{BackingStore} & \texttt{BACKING\_STORE.bin}-ээс 256 байт унших & 30 \\
+ & \texttt{BackingStore} & \texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin}-ээс 256 байт унших & 30 \\
 \hline
 \texttt{model} & \texttt{PageTable} & БД2: харгалзааг page-ээр эрэмбэлж буцаана (B5) & 48 $\rightarrow$ 53 \\
 \hline
- & \texttt{Page}, \texttt{Frame}, \texttt{PhysicalMemory}, \texttt{SimulationResult} & Өөрчлөгдөөгүй & 20, 76, 113, 103 \\
+ & \texttt{Page}, \texttt{Frame}, \texttt{PhysicalMemory}, \texttt{Simulation\allowbreak{}Result} & Өөрчлөгдөөгүй & 20, 76, 113, 103 \\
 \hline
 \texttt{ui} & \texttt{DashboardView} & БД2: шинэ layout, legend, Input Mode, Auto Play, rate, Victim, Value, алгоритмын төлөв, TLB панел (A3, A4, A5, C2) & 709 $\rightarrow$ 663 \\
 \hline
  & \texttt{MainController} & БД2: нэг алхамд нэг animation, тохиргоо түгжих, Auto Play, Frames 1--256 (B2, B3, B4, B7, C1) & 929 $\rightarrow$ 668 \\
 \hline
- & \texttt{MemoryVisualizer} & БД2: ашиглагддаггүй тул устгав (B8) & 20 $\rightarrow$ 0 \\
+ & \texttt{Memory\allowbreak{}Visualizer} & БД2: ашиглагддаггүй тул устгав (B8) & 20 $\rightarrow$ 0 \\
 \hline
 \end{longtable}
 }
@@ -274,8 +292,8 @@ totalReferences++;                            // 4. counters only after success
 \end{lstlisting}
 
 БД1-д тоолуурууд хандалтын эхэнд нэмэгддэг, victim-ийг файл уншихаас өмнө устгадаг байсан тул
-\texttt{BACKING\_STORE.bin} байхгүй үед статистик буруу өсдөг байв. БД2-т алдаа гарвал юу ч
-өөрчлөгдөхгүй (\texttt{missingBackingStoreDoesNotChangeCounters}).
+\texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin} байхгүй үед статистик буруу өсдөг байв. БД2-т алдаа гарвал юу ч
+өөрчлөгдөхгүй (\texttt{missing\allowbreak{}Backing\allowbreak{}Store\allowbreak{}Does\allowbreak{}Not\allowbreak{}Change\allowbreak{}Counters}).
 
 \subsection{OPT-ийн victim сонголт (БД2)}
 
@@ -304,7 +322,8 @@ return victim;
 
 \subsection{Тестийн бүтэц}
 
-\texttt{mvn test}: \texttt{Tests run: 46, Failures: 0, Errors: 0, Skipped: 0}, \texttt{BUILD SUCCESS}.
+\texttt{mvn test}-ийн үр дүн:
+\begin{center}\texttt{Tests run: 46, Failures: 0, Errors: 0, Skipped: 0 --- BUILD SUCCESS}\end{center}
 
 \begin{center}
 \begin{tabular}{|l|c|c|p{6.4cm}|}
@@ -329,33 +348,33 @@ VirtualMemorySimulatorTest & --- & 9 & TLB, Page Table, Backing Store, тоол�
 \textbf{Тест} & \textbf{Нөхцөл, хүлээгдсэн үр дүн} & \textbf{Дүн} \\
 \hline
 \endhead
-\texttt{faultCountsMatchTextbook} (12) & Frames 1--4 $\times$ FIFO/LRU/OPT, fault нь Хүснэгт~\ref{tab:frames}-тэй ижил & PASS \\
+\texttt{fault\allowbreak{}Counts\allowbreak{}Match\allowbreak{}Textbook} (12) & Frames 1--4 $\times$ FIFO/LRU/OPT, fault нь Хүснэгт~\ref{tab:frames}-тэй ижил & PASS \\
 \hline
-\texttt{fifoShowsBeladysAnomaly} & FIFO: 3 frame = 9, 4 frame = 10 fault & PASS \\
+\texttt{fifo\allowbreak{}Shows\allowbreak{}Beladys\allowbreak{}Anomaly} & FIFO: 3 frame = 9, 4 frame = 10 fault & PASS \\
 \hline
-\texttt{victimOrderIsCorrect} & 4 frame: FIFO 1,2,3,4,5,1; LRU 3,4,5,1; OPT 4,1 & PASS \\
+\texttt{victim\allowbreak{}Order\allowbreak{}Is\allowbreak{}Correct} & 4 frame: FIFO 1,2,3,4,5,1; LRU 3,4,5,1; OPT 4,1 & PASS \\
 \hline
-\texttt{optIsDeterministic} & OPT-ийг давтан ажиллуулахад victim ба Page Table ижил & PASS \\
+\texttt{opt\allowbreak{}Is\allowbreak{}Deterministic} & OPT-ийг давтан ажиллуулахад victim ба Page Table ижил & PASS \\
 \hline
-\texttt{optNeverWorseThanFifoOrLru} & 300 санамсаргүй тохиолдол (seed 42): OPT $\le$ FIFO, OPT $\le$ LRU & PASS \\
+\texttt{opt\allowbreak{}Never\allowbreak{}Worse\allowbreak{}Than\allowbreak{}Fifo\allowbreak{}Or\allowbreak{}Lru} & 300 санамсаргүй тохиолдол (seed 42): OPT $\le$ FIFO, OPT $\le$ LRU & PASS \\
 \hline
-\texttt{firstAccessIsFaultSecondIsTlbHit} & Эхний хандалт fault, дахин хандахад TLB hit & PASS \\
+\texttt{first\allowbreak{}Access\allowbreak{}Is\allowbreak{}Fault\allowbreak{}Second\allowbreak{}Is\allowbreak{}Tlb\allowbreak{}Hit} & Эхний хандалт fault, дахин хандахад TLB hit & PASS \\
 \hline
-\texttt{tlbEvictionFallsBackToPageTable} & 20 frame, \texttt{0..16, 0}: TLB 16, page 0 нь TLB-ээс гарсан ч Page Table-ээс олдоно (17 fault, 1 page hit, 0 TLB hit) & PASS \\
+\texttt{tlb\allowbreak{}Eviction\allowbreak{}Falls\allowbreak{}Back\allowbreak{}To\allowbreak{}Page\allowbreak{}Table} & 20 frame, \texttt{0..16, 0}: TLB 16, page 0 нь TLB-ээс гарсан ч Page Table-ээс олдоно (17 fault, 1 page hit, 0 TLB hit) & PASS \\
 \hline
-\texttt{victimIsRemovedFromTlbAndPageTable} & Солигдсон хуудас TLB ба Page Table-д үлдэхгүй & PASS \\
+\texttt{victim\allowbreak{}Is\allowbreak{}Removed\allowbreak{}From\allowbreak{}Tlb\allowbreak{}And\allowbreak{}Page\allowbreak{}Table} & Солигдсон хуудас TLB ба Page Table-д үлдэхгүй & PASS \\
 \hline
-\texttt{addressModeUsesOffsetAndReadsBackingStore} & \texttt{1025} $\rightarrow$ page 4, offset 1, PA 1, Value = файлын 1025-р байт & PASS \\
+\texttt{address\allowbreak{}Mode\allowbreak{}Uses\allowbreak{}Offset\allowbreak{}And\allowbreak{}Reads\allowbreak{}Backing\allowbreak{}Store} & \texttt{1025} $\rightarrow$ page 4, offset 1, PA 1, Value = файлын 1025-р байт & PASS \\
 \hline
-\texttt{ratesAreCalculated} & Page Fault Rate 0.5, TLB Hit Rate 0.5 & PASS \\
+\texttt{rates\allowbreak{}Are\allowbreak{}Calculated} & Page Fault Rate 0.5, TLB Hit Rate 0.5 & PASS \\
 \hline
-\texttt{missingBackingStoreDoesNotChangeCounters} & Файл байхгүй үед алдаа, тоолуур 0 & PASS \\
+\texttt{missing\allowbreak{}Backing\allowbreak{}Store\allowbreak{}Does\allowbreak{}Not\allowbreak{}Change\allowbreak{}Counters} & Файл байхгүй үед алдаа, тоолуур 0 & PASS \\
 \hline
-\texttt{resetClearsEverything} & Reset-ийн дараа бүх төлөв, тоолуур 0 & PASS \\
+\texttt{reset\allowbreak{}Clears\allowbreak{}Everything} & Reset-ийн дараа бүх төлөв, тоолуур 0 & PASS \\
 \hline
-\texttt{pageTableMappingsAreSortedByPage} & Page Table page дугаараар эрэмбэлэгдсэн & PASS \\
+\texttt{page\allowbreak{}Table\allowbreak{}Mappings\allowbreak{}Are\allowbreak{}Sorted\allowbreak{}By\allowbreak{}Page} & Page Table page дугаараар эрэмбэлэгдсэн & PASS \\
 \hline
-\texttt{tlbKeepsInsertionOrder} & TLB-ийн агуулга нэмэгдсэн дарааллаар & PASS \\
+\texttt{tlb\allowbreak{}Keeps\allowbreak{}Insertion\allowbreak{}Order} & TLB-ийн агуулга нэмэгдсэн дарааллаар & PASS \\
 \hline
 AddressTranslatorTest-ийн 9 шинэ тест & Hex parse, round trip, хуудасны хил, буруу утгын мессеж (B1), offset хадгалагдах (A5), page горим & PASS \\
 \hline
@@ -364,7 +383,7 @@ AddressTranslatorTest-ийн 9 шинэ тест & Hex parse, round trip, хуу
 
 \subsection{Page Fault-ийн харьцуулалт}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
@@ -446,6 +465,7 @@ Belady's anomaly-г кодоор баталгаажуулсан.
 
 \section*{Ашигласан материал}
 \addcontentsline{toc}{section}{Ашигласан материал}
+{\sloppy
 \begin{enumerate}
 \item A. Silberschatz, P. B. Galvin, G. Gagne. \textit{Operating System Concepts}, 10th ed., Wiley, 2018.
 Chapter 10: Virtual Memory, Programming Project.
@@ -453,8 +473,10 @@ Chapter 10: Virtual Memory, Programming Project.
 \item Apache Software Foundation. Apache Maven Documentation. \url{https://maven.apache.org/guides/}
 \item JUnit Team. JUnit 5 User Guide. \url{https://junit.org/junit5/docs/current/user-guide/}
 \item II-4-12 баг. БД1 Багийн шүүмж (IV-2-15), F.CSM302, 2026.
-\item Төслийн эх код: \url{https://github.com/Bayaraa0516/virtual-memory-manager} (release tag \texttt{v1.0.0}).
+\item Төслийн эх код (release tag \texttt{v1.0.0}):\\
+\url{https://github.com/Bayaraa0516/virtual-memory-manager}
 \end{enumerate}
+}
 
 \appendix
 \section{Ажлын төлөвлөгөө ба сайжруулалтын бүртгэл}

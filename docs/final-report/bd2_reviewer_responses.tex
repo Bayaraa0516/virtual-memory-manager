@@ -37,7 +37,7 @@ Suggestion & 4  & 1   & 2   & 1   \\
 \subsection{Шүүмж, шийдвэр, өөрчлөлт ба нотолгоо}
 
 {\small
-\begin{longtable}{|p{0.6cm}|p{3.6cm}|p{1.5cm}|p{1.9cm}|p{6.4cm}|}
+\begin{longtable}{|p{0.6cm}|p{3.4cm}|p{1.8cm}|p{2.2cm}|p{5.8cm}|}
 \hline
 \textbf{№} & \textbf{Шүүмж} & \textbf{Priority} & \textbf{Шийдвэр} & \textbf{Өөрчлөлт ба нотолгоо} \\
 \hline
@@ -81,23 +81,23 @@ A5 & Логик хаяг оруулах боломжгүй, offset үргэлж 
    & Major & Зөвшөөрсөн
    & ``Input Mode: Logical Addresses'' горим (0--65535 эсвэл 0x hex). Address Translation ба
      History-д Value (byte), Statistics-т Page Fault Rate, TLB Hit Rate нэмэв.
-     \texttt{1025} $\rightarrow$ page 4, offset 1, byte нь \texttt{BACKING\_STORE.bin}-ийн
-     1025-р байттай таарна (\texttt{addressModeUsesOffsetAndReadsBackingStore}).
+     \texttt{1025} $\rightarrow$ page 4, offset 1, byte нь \texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin}-ийн
+     1025-р байттай таарна (\texttt{address\allowbreak{}Mode\allowbreak{}Uses\allowbreak{}Offset\allowbreak{}And\allowbreak{}Reads\allowbreak{}Backing\allowbreak{}Store}).
      Нотолгоо: Зураг~\ref{fig:address}. \\
 \hline
 
 A6 & FIFO, LRU, OPT, TLB, Simulator-т автомат тест алга
    & Major & Зөвшөөрсөн
-   & \texttt{PageReplacementTest} (16 тест: frames 1--4 $\times$ 3 алгоритм, Belady's anomaly,
+   & \texttt{Page\allowbreak{}Replacement\allowbreak{}Test} (16 тест: frames 1--4 $\times$ 3 алгоритм, Belady's anomaly,
      victim дараалал, OPT тогтвортой байдал, санамсаргүй 300 тохиолдолд OPT $\le$ FIFO, LRU),
-     \texttt{VirtualMemorySimulatorTest} (9 тест). Нийт тест 12 $\rightarrow$ 46, бүгд PASS. \\
+     \texttt{Virtual\allowbreak{}Memory\allowbreak{}Simulator\allowbreak{}Test} (9 тест). Нийт тест 12 $\rightarrow$ 46, бүгд PASS. \\
 \hline
 
 B1 & \texttt{1,a,3} оруулахад Frame count-ийн алдаа гардаг
    & Minor & Зөвшөөрсөн
    & Frame ба Reference String-ийг тусад нь шалгана. Мессеж:
      ``Reference String: 'a' is not a valid number.'' (commit \texttt{58fd658}, \texttt{94adc39};
-     тест \texttt{shouldNameBadValueInErrorMessage}). \\
+     тест \texttt{should\allowbreak{}Name\allowbreak{}Bad\allowbreak{}Value\allowbreak{}In\allowbreak{}Error\allowbreak{}Message}). \\
 \hline
 
 B2 & TLB hit-ийн дараа шууд Reset дарвал ``Simulation Completed'' гардаг
@@ -108,7 +108,7 @@ B2 & TLB hit-ийн дараа шууд Reset дарвал ``Simulation Complete
 
 B3 & Хандсан frame animation-ы дараа бүдэг үлддэг
    & Minor & Зөвшөөрсөн
-   & \texttt{setAutoReverse}/\texttt{setCycleCount(2)}-ыг хасаж, 0.3 $\rightarrow$ 1.0 нэг удаа
+   & \texttt{set\allowbreak{}Auto\allowbreak{}Reverse}/\allowbreak{}\texttt{set\allowbreak{}Cycle\allowbreak{}Count(2)}-ыг хасаж, 0.3 $\rightarrow$ 1.0 нэг удаа
      fade хийдэг болгов. Frame бүрэн тодоор дуусна (Зураг~\ref{fig:tlbhit}). \\
 \hline
 
@@ -128,7 +128,7 @@ B5 & Ижил оролтод OPT-ийн төгсгөлийн төлөв өөр �
 B6 & Backing Store-ийн алдааны үед тоолуур өсдөг
    & Minor & Зөвшөөрсөн
    & Page-ийг victim гаргахаас өмнө уншина. Тоолуурууд зөвхөн амжилттай хандалтын дараа
-     нэмэгдэнэ (\texttt{missingBackingStoreDoesNotChangeCounters}). \\
+     нэмэгдэнэ (\texttt{missing\allowbreak{}Backing\allowbreak{}Store\allowbreak{}Does\allowbreak{}Not\allowbreak{}Change\allowbreak{}Counters}). \\
 \hline
 
 B7 & Frame-ийн тоонд дээд хязгаар алга (100000-д цонх гацдаг)
@@ -139,7 +139,7 @@ B7 & Frame-ийн тоонд дээд хязгаар алга (100000-д цон�
 
 B8 & Тайлан ба код, тайлангийн форматын зөрүү
    & Minor & Зөвшөөрсөн
-   & Код: ашиглагддаггүй \texttt{MemoryVisualizer}, \texttt{style.css}, \texttt{emptyTransition},
+   & Код: ашиглагддаггүй \texttt{Memory\allowbreak{}Visualizer}, \texttt{style.css}, \texttt{emptyTransition},
      ажилладаггүй \texttt{else} салаа, \texttt{lookup(".table-row-cell")}-г устгав.
      Тайлан: Page Fault-ийн графикийг зурж (Зураг~\ref{fig:faultchart}), markdown-ын
      үлдэгдлийг устгаж, алгоритмын харьцуулалтыг бөглөж (Хүснэгт~\ref{tab:algcompare}),
@@ -224,9 +224,9 @@ Victim дараалал: FIFO \texttt{1, 2, 3, 4, 5, 1}, LRU \texttt{3, 4, 5, 1}
 
 БД1-д зөвхөн 4 frame туршсан. Шүүмжийн A6, C3-ын дагуу ижил Reference String-ийг
 1--4 frame дээр туршив. Хүлээгдсэн утгыг сурах бичгийн тодорхойлолтоор гараар бодож,
-\texttt{PageReplacementTest.faultCountsMatchTextbook}-д оруулсан.
+\texttt{Page\allowbreak{}Replacement\allowbreak{}Test.\allowbreak{}fault\allowbreak{}Counts\allowbreak{}Match\allowbreak{}Textbook}-д оруулсан.
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \begin{tabular}{|c|c|c|c|}
 \hline
@@ -263,7 +263,7 @@ LRU ба OPT нь stack алгоритм тул frame нэмэгдэхэд fault
 OPT, frames=4, 12 тусдаа JVM & Victim 3 янз: [4,1] 6 удаа, [4,3] 4 удаа, [4,2] 2 удаа; Page Table-ийн дараалал 7 янз
   & 12 удаа бүгд victim [4,1], Page Table [2,3,4,5] & Шийдэгдсэн (B5) \\
 \hline
-\texttt{BACKING\_STORE.bin} байхгүй, 3 хандалт & Memory Accesses 3, Page Faults 3 & Memory Accesses 0, Page Faults 0, алдааны мессеж & Шийдэгдсэн (B6) \\
+\texttt{BACKING\_\allowbreak{}STORE.\allowbreak{}bin} байхгүй, 3 хандалт & Memory Accesses 3, Page Faults 3 & Memory Accesses 0, Page Faults 0, алдааны мессеж & Шийдэгдсэн (B6) \\
 \hline
 Reference String \texttt{1,a,3} & ``Frame count must be a valid integer.'' & ``Reference String: 'a' is not a valid number.'' & Шийдэгдсэн (B1) \\
 \hline
@@ -287,7 +287,7 @@ Linux ARM64 build & \texttt{BUILD FAILURE} (шүүмж A1) & JavaFX 25-д \textt
 
 \subsection{Шинэ UI-ийн дүрслэл}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_fifo_step5_tlbhit.png}
 \caption{FIFO, 5-р хандалт: Page 1 TLB hit. Page Table-д одоо хандсан мөр цэнхэр,
@@ -295,7 +295,7 @@ legend, FIFO queue ба TLB-ийн агуулга харагдана, тохир
 \label{fig:tlbhit}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_fifo_step7_replacement.png}
 \caption{FIFO, 7-р хандалт: Page 5 ачаалахад Page 1 (Frame 0) солигдов.
@@ -303,14 +303,14 @@ Address Translation-д Victim, Page Table ба Frame 0 улаан}
 \label{fig:replacement}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_opt_done.png}
 \caption{OPT, 4 frame: 12 хандалт, 6 fault, 6 hit, 6 TLB hit; History-д Victim Page багана}
 \label{fig:opt}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_address_mode.png}
 \caption{Logical Addresses горим, LRU, 3 frame: \texttt{1025, 19986, 0x1A4B, 1030, 256}.
@@ -318,7 +318,7 @@ Offset ба Value багана бодит утгатай}
 \label{fig:address}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_frames20.png}
 \caption{Frames=20: frame-үүд scroll-той, Statistics, Page Table, History бүгд харагдана.
